@@ -30,7 +30,7 @@ Open http://localhost:8080.
 
 ## Put it on Google Play (no Android Studio needed)
 1. **Host the folder on HTTPS.** GitHub Pages, Netlify or Cloudflare Pages all work and are free. Drag and drop the folder.
-2. Open **https://www.pwabuilder.com**, enter your URL, then choose **Package for stores → Android**. Set the package ID (for example `com.yourname.cashlane`) and download the package. It includes a signed `.aab` file, the signing key and `assetlinks.json`.
+2. Open **https://www.pwabuilder.com**, enter your URL, then choose **Package for stores → Android**. Set the package ID (for example `com.zihadc.cashlane`) and download the package. It includes a signed `.aab` file, the signing key and `assetlinks.json`.
 3. Upload `assetlinks.json` to `https://YOUR-SITE/.well-known/assetlinks.json`. This removes the browser address bar inside the app.
 4. In the **Google Play Console** ($25 one-time developer fee):
    - Create the app and upload the `.aab`.
