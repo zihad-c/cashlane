@@ -14,9 +14,8 @@ It runs in any browser, installs to a phone's home screen, and can be published 
 - Works offline (service worker), has light and dark themes, and is mobile first. No account and no server.
 
 ## Hosting
-Live at **https://cashlane.zihadchowdhury.com/**, served by GitHub Pages from this repository's `main` branch. The `CNAME` file holds the custom domain.
-DNS: a `CNAME` record for `cashlane` pointing to `zihad-c.github.io`.
-`.well-known/assetlinks.json` verifies the Android app (`com.zihadc.cashlane`) for this domain. Add the Play Console's app-signing SHA-256 fingerprint to it after the first upload.
+Live at **https://zihad-c.github.io/cashlane/**, served by GitHub Pages from this repository's `main` branch.
+To move to a custom domain later: add a `CNAME` file with the domain, create a DNS `CNAME` record pointing to `zihad-c.github.io`, then rebuild the Android package in PWABuilder for the new URL. `.well-known/assetlinks.json` is already in place for that.
 
 ## Files
 | File | Purpose |
