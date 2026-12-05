@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.zihadc.cashlane",
+      "sha256_cert_fingerprints": [
+        "F4:4A:86:61:CA:A4:EF:28:8F:AE:94:BC:61:94:8F:F8:FC:3F:77:E8:43:E0:30:6E:AD:F8:0D:EC:99:3C:F1:F9"
+      ]
+    }
+  }
+]
