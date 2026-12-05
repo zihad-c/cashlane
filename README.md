@@ -14,8 +14,15 @@ It runs in any browser, installs to a phone's home screen, and can be published 
 - Works offline (service worker), has light and dark themes, and is mobile first. No account and no server.
 
 ## Hosting
-Live at **https://zihad-c.github.io/cashlane/**, served by GitHub Pages from this repository's `main` branch.
-To move to a custom domain later: add a `CNAME` file with the domain, create a DNS `CNAME` record pointing to `zihad-c.github.io`, then rebuild the Android package in PWABuilder for the new URL. `.well-known/assetlinks.json` is already in place for that.
+Two copies are served from this repository's `main` branch. Both update automatically on every push.
+
+| Address | Host | How it updates |
+|---|---|---|
+| https://cashlane.zihadchowdhury.com/ | Hostinger (site "cashlane.zihadchowdhury.com", folder `public_html`) | Hostinger Git auto-deployment through the Hostinger GitHub App, which can access only this repository |
+| https://zihad-c.github.io/cashlane/ | GitHub Pages | GitHub Pages, from `main` / root |
+
+The Android package (`com.zihadc.cashlane`) points at the GitHub Pages address. `assetlinks.json` is served from https://zihad-c.github.io/.well-known/ (repository `zihad-c.github.io`) and is also included here for the subdomain.
+Data is stored per address in the browser, so each copy keeps its own entries. Move them between copies with Export backup and Import backup.
 
 ## Files
 | File | Purpose |
