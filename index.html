@@ -177,6 +177,19 @@ tfoot td{font-weight:600;border-top:2px solid var(--ink)}
 .cats{display:flex;flex-wrap:wrap;gap:6px}
 .cats button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 12px;min-height:40px;font-size:14px}
 .cats button[aria-pressed=true]{background:var(--co);border-color:var(--co);color:#fff}
+.favs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin:-2px 0 2px}
+.favs::-webkit-scrollbar{display:none}
+.favs button{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--zone);border-radius:999px;padding:0 12px;min-height:40px;font-size:14px;font-weight:500;white-space:nowrap}
+.favs button b{font-weight:600;font-variant-numeric:tabular-nums}
+.favs button .st{color:#e3a008}
+.favs button.ed{background:none;color:var(--co);font-weight:600}
+.rcpt{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rcpt img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
+.rcpt .ph-add{display:inline-flex;align-items:center;gap:8px}
+.rcpt svg,.clip{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.clip{width:14px;height:14px;vertical-align:-2px;margin-left:6px;color:var(--mute)}
+.pv{position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:16px;cursor:zoom-out}
+.pv img{max-width:100%;max-height:100%;border-radius:8px}
 .amt{font:600 28px "Space Grotesk",sans-serif!important;min-height:56px!important}
 .eq{font-size:14px;color:var(--mute);min-height:20px}
 .eq.err{color:var(--out)}
@@ -494,7 +507,7 @@ nav.navb{display:none}
 
 <script>
 {
-const VERSION = "1.10.0";
+const VERSION = "1.11.0";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
@@ -520,7 +533,7 @@ function blank() {
   const t = today();
   return { v: 1, sample: false, updated: 0, seq: 0,
     settings: { cur: "BDT", sym: "৳", group: "intl", opening: 0, openDate: t.slice(0, 8) + "01", large: 2000, low: 1000, yearStart: 1, name: "Cashlane" },
-    exp: DEF_EXP.slice(), inc: DEF_INC.slice(), budgets: {}, tx: [], notes: [], accts: [], rec: [], loans: [], goals: [] };
+    exp: DEF_EXP.slice(), inc: DEF_INC.slice(), budgets: {}, tx: [], notes: [], accts: [], rec: [], loans: [], goals: [], favs: [] };
 }
 function sample() {
   const s = blank(); s.sample = true;
@@ -557,6 +570,7 @@ function sample() {
     { id: "r-net", k: "e", c: "Utility Bills", a: null, n: "Internet bill", ac: "a-bkash", day: Math.min(28, t.getDate() + 3), mode: "remind", start: cur, done: {} }];
   s.loans = [{ id: "l-1", p: "Rahim", dir: "lent", a: 5000, d: prev + "-10", due: ymd(new Date(Date.now() + 5 * 864e5)), n: "For his bike repair", pays: [{ id: "p1", d: prev + "-28", a: 2000 }] },
     { id: "l-2", p: "Office credit union", dir: "borrowed", a: 30000, d: prev + "-01", due: "", n: "Personal loan", pays: [{ id: "p2", d: cur + "-01", a: 5000 }] }];
+  s.favs = [{ id: "f1", k: "e", c: "Food & Restaurant", a: 30, n: "Tea and snacks", ac: "a-cash", u: 5 }, { id: "f2", k: "e", c: "Transportation", a: 120, n: "Rickshaw to office", ac: "a-bkash", u: 4 }, { id: "f3", k: "t", c: "Transfer", a: 2000, n: "ATM", ac: "a-bank", to: "a-cash", u: 1 }];
   s.goals = [{ id: "g-1", n: "Eid shopping", a: 25000, by: addM(cur, 3) + "-15", adds: [{ id: "c1", d: prev + "-05", a: 5000 }, { id: "c2", d: cur + "-05", a: 4000 }] }];
   s.accts = [{ id: "a-bank", n: "City Bank", t: "bank", open: 10000 }, { id: "a-bkash", n: "bKash", t: "wallet", open: 1500 }, { id: "a-cash", n: "Cash", t: "cash", open: 1000 }];
   const toBank = /Salary|Freelance|Consultation|Rent|Utility|Savings|Loan|Subscriptions|Shopping/;
@@ -574,6 +588,7 @@ function fix(s) {
   s.accts = Array.isArray(s.accts) ? s.accts.filter(a => a && a.id) : [];
   s.rec = Array.isArray(s.rec) ? s.rec.filter(r => r && r.id).map(r => ({ ...r, done: r.done || {} })) : [];
   s.loans = Array.isArray(s.loans) ? s.loans.filter(l => l && l.id).map(l => ({ ...l, pays: Array.isArray(l.pays) ? l.pays : [] })) : [];
+  s.favs = Array.isArray(s.favs) ? s.favs.filter(f => f && f.id) : [];
   s.goals = Array.isArray(s.goals) ? s.goals.filter(g => g && g.id).map(g => ({ ...g, adds: Array.isArray(g.adds) ? g.adds : [] })) : [];
   return s;
 }
@@ -1302,7 +1317,7 @@ function renderMonth() {
     const b = D.bal.get(t.id); const isI = t.k === "i"; const big = !isI && t.a >= st.large;
     if (t.k === "t") { html += `<button class="row" data-id="${t.id}"><span><div class="c">Transfer</div><div class="x">${esc(accName(t.ac) || "?")} → ${esc(accName(t.to) || "?")}${t.n ? " · " + esc(t.n) : ""}</div></span><span><div class="a num t">⇄ ${money(t.a || 0)}</div><div class="b num">bal ${money(b)}</div></span></button>`; continue; }
     const an = accName(t.ac);
-    html += `<button class="row${t.a == null ? " miss" : ""}" data-id="${t.id}"><span><div class="c">${esc(t.c || "Uncategorised")}${t.a == null ? '<span class="tag">amount missing</span>' : ""}</div><div class="x">${esc(t.n) || (isI ? "Income" : "Expense")}${an ? " · " + esc(an) : ""}</div></span><span><div class="a num ${isI ? "i" : big ? "big" : "e"}">${t.a == null ? "–" : (isI ? "+" : "−") + money(t.a)}</div><div class="b num${b <= st.low ? " low" : ""}">bal ${money(b)}</div></span></button>`;
+    html += `<button class="row${t.a == null ? " miss" : ""}" data-id="${t.id}"><span><div class="c">${esc(t.c || "Uncategorised")}${t.ph ? `<svg class="clip" viewBox="0 0 24 24" aria-label="Has receipt photo" role="img"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>` : ""}${t.a == null ? '<span class="tag">amount missing</span>' : ""}</div><div class="x">${esc(t.n) || (isI ? "Income" : "Expense")}${an ? " · " + esc(an) : ""}</div></span><span><div class="a num ${isI ? "i" : big ? "big" : "e"}">${t.a == null ? "–" : (isI ? "+" : "−") + money(t.a)}</div><div class="b num${b <= st.low ? " low" : ""}">bal ${money(b)}</div></span></button>`;
   }
   $("#list").innerHTML = html || `<p class="empty">${all.length ? "No entries match." : "No entries this month."}</p>`;
   document.querySelectorAll("#list .row").forEach(r => r.onclick = () => editor(S.tx.find(t => t.id === r.dataset.id)));
@@ -1412,20 +1427,38 @@ function editor(tx, preset) {
   const t = tx ? { ...tx } : { id: uid(), k: preset?.k || lastKind, d: preset?.d || (V.m === today().slice(0, 7) ? today() : V.m + "-01"), c: preset?.c || "", a: preset?.a ?? null, n: preset?.n || "", ac: preset?.ac || (S.accts.some(a => a.id === lastAc) ? lastAc : null), to: preset?.to || null };
   if (t.k === "t" && !tx) { t.ac = preset?.ac || (S.accts[0] && S.accts[0].id); t.to = preset?.to || (S.accts.find(a => a.id !== t.ac) || {}).id; }
   const sh = $("#sheet");
+  // Receipt photo: undefined = unchanged, a Blob = new photo, null = removed.
+  let photo, thumb = "";
+  const showPhoto = () => { const el = $("#edPh"); if (!el) return;
+    const has = photo || (photo === undefined && t.ph);
+    el.innerHTML = has ? `${thumb ? `<img src="${thumb}" alt="Receipt photo" id="edPhImg">` : `<span class="help" style="margin:0">Photo saved on another device</span>`}<button type="button" class="btn" id="edPhDel">Remove photo</button>`
+      : `<label class="btn ph-add">${CAM_IC}Add receipt photo<input type="file" accept="image/*" id="edPhIn" hidden></label>`;
+    if ($("#edPhImg")) $("#edPhImg").onclick = () => viewPhoto(thumb);
+    if ($("#edPhDel")) $("#edPhDel").onclick = () => { photo = null; thumb = ""; showPhoto(); };
+    if ($("#edPhIn")) $("#edPhIn").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = await shrinkPhoto(f); thumb = URL.createObjectURL(photo); } catch (er) { toast("Couldn't read that photo"); } showPhoto(); };
+  };
+  if (tx && tx.ph) photoGet(tx.id).then(b => { if (b && photo === undefined) { thumb = URL.createObjectURL(b); showPhoto(); } }).catch(() => {});
+  const favRow = () => { if (!isNew || !S.favs.length) return "";
+    return `<div class="favs" id="edFav" aria-label="Favourites">${S.favs.slice().sort((a, b) => (b.u || 0) - (a.u || 0)).map(f => `<button type="button" data-f="${esc(f.id)}"><span class="st" aria-hidden="true">★</span>${esc(favName(f))}${f.a ? ` <b>${money(f.a)}</b>` : ""}</button>`).join("")}<button type="button" class="ed" id="edFavEd">Edit</button></div>`; };
   const draw = () => {
     const list = t.k === "i" ? S.inc : S.exp; const isT = t.k === "t";
     const chips = (id, sel, none) => `<div class="cats" id="${id}">${none ? `<button type="button" aria-pressed="${!sel}" data-a="">${none}</button>` : ""}${S.accts.map(a => `<button type="button" aria-pressed="${sel === a.id}" data-a="${esc(a.id)}">${esc(a.n)}</button>`).join("")}</div>`;
     const lab = x => `<div style="font-size:14px;font-weight:500;margin-bottom:6px">${x}</div>`;
     sh.innerHTML = `<h2>${isNew ? (isT ? "Move money" : "New entry") : (isT ? "Edit transfer" : "Edit entry")}</h2>
-    <form class="form" id="edF">
+    <form class="form" id="edF">${favRow()}
       <div class="seg" role="group" aria-label="Type" style="width:100%"><button type="button" data-k="e" aria-pressed="${t.k === "e"}" style="flex:1">Expense</button><button type="button" data-k="i" aria-pressed="${t.k === "i"}" style="flex:1">Income</button>${S.accts.length >= 2 || isT ? `<button type="button" data-k="t" aria-pressed="${isT}" style="flex:1">Transfer</button>` : ""}</div>
       <label>Amount<input class="amt" id="edA" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${t.a ?? ""}"><span class="eq" id="edEq">You can type sums, like 40+60+120</span></label>
       ${isT ? `<div>${lab("From")}${chips("edFrom", t.ac)}</div><div>${lab("To")}${chips("edTo", t.to)}</div>` : `<div>${lab(t.k === "i" ? "Source" : "Category")}<div class="cats" id="edC">${list.map(c => `<button type="button" aria-pressed="${t.c === c}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div></div>${S.accts.length ? `<div>${lab(t.k === "i" ? "Paid into" : "Paid from")}${chips("edAc", t.ac, "No account")}</div>` : ""}`}
-      ${isNew && !isT && !preset?.rec ? `<label class="chk"><input type="checkbox" id="edRep">Repeat every month on this date</label>` : ""}
       <div class="two"><label>Date<input type="date" id="edD" value="${t.d}" required></label><label>Note<input type="text" id="edN" value="${esc(t.n)}" placeholder="${isT ? "Optional" : t.k === "i" ? "From whom, what for" : "What was it"}" maxlength="140"></label></div>
+      ${isT ? "" : `<div class="rcpt" id="edPh"></div>`}
+      ${isNew && !isT && !preset?.rec ? `<label class="chk"><input type="checkbox" id="edRep">Repeat every month on this date</label>` : ""}
+      <label class="chk"><input type="checkbox" id="edFavOn"${t.fav ? " checked" : ""}>Save as a favourite for one-tap entry</label>
       <div class="acts-row">${isNew ? "" : '<button type="button" class="btn d" id="edDel">Delete</button>'}<span class="sp"></span><button type="button" class="btn" id="edX">Cancel</button>${isNew ? '<button type="button" class="btn" id="edMore">Save, add another</button>' : ""}<button class="btn p">Save</button></div>
     </form>`;
-    const A = $("#edA"), EQ = $("#edEq");
+    const A = $("#edA"), EQ = $("#edEq"); showPhoto();
+    $("#edFavOn").onchange = e => { t.fav = e.target.checked; };
+    sh.querySelectorAll("#edFav [data-f]").forEach(b => b.onclick = () => { const f = S.favs.find(x => x.id === b.dataset.f); snap(); favAdd(f, $("#edD").value || t.d); });
+    if ($("#edFavEd")) $("#edFavEd").onclick = favManager;
     const upd = () => { const v = evalAmt(A.value); t.raw = A.value; if (v === null) { EQ.textContent = "You can type sums, like 40+60+120"; EQ.className = "eq"; } else if (Number.isNaN(v) || v < 0) { EQ.textContent = "Not a valid amount"; EQ.className = "eq err"; } else { EQ.textContent = /[+\-*/]/.test(A.value.replace(/^=/, "").replace(/^-/, "")) ? "= " + money(v) : money(v); EQ.className = "eq"; } };
     A.oninput = upd; if (t.raw != null) A.value = t.raw; upd();
     sh.querySelectorAll(".seg button").forEach(b => b.onclick = () => { if (t.k !== b.dataset.k) { const was = t.k; t.k = b.dataset.k; t.c = ""; if (t.k === "t") { t.ac = t.ac || (S.accts[0] && S.accts[0].id); t.to = (S.accts.find(a => a.id !== t.ac) || {}).id; } else if (was === "t") t.to = null; snap(); draw(); } });
@@ -1442,7 +1475,12 @@ function editor(tx, preset) {
       else if (!t.c) return flag("edC");
       const rec = { id: t.id, d: t.d, k: t.k, c: t.c, a: v, n: t.n.trim(), o: tx ? tx.o : ++S.seq };
       if (t.ac) rec.ac = t.ac; if (t.k === "t") rec.to = t.to;
-      if (tx) { delete tx.ac; delete tx.to; }
+      if (tx) { delete tx.ac; delete tx.to; delete tx.ph; }
+      if (t.k !== "t" && (photo || (photo === undefined && t.ph))) rec.ph = 1;
+      if (photo) photoPut(rec.id, photo).catch(() => toast("The photo couldn't be saved on this device"));
+      else if (photo === null || (t.k === "t" && t.ph)) photoDel(rec.id).catch(() => {});
+      if ($("#edFavOn").checked && !S.favs.some(f => f.k === rec.k && f.c === rec.c && f.a === rec.a && f.n === rec.n && (f.ac || null) === (rec.ac || null) && (f.to || null) === (rec.to || null))) {
+        S.favs.push({ id: "f" + uid(), k: rec.k, c: rec.c, a: rec.a, n: rec.n, ac: rec.ac || null, to: rec.to || null, u: 0 }); toast("Added to favourites"); }
       if (t.ac && t.k !== "t") try { localStorage.setItem("cashlane-lastacc", t.ac); } catch (e) {}
       const months = [mkey(rec.d)];
       if (tx) { months.push(mkey(tx.d)); Object.assign(tx, rec); } else S.tx.push(rec);
@@ -1626,6 +1664,53 @@ function pinSetup(old) {
     close(); renderLock(); toast(old ? "PIN changed" : "App lock is on");
   };
 }
+
+// ---------- favourites: one tap adds an entry you make often ----------
+const favName = f => f.n || (f.k === "t" ? `${accName(f.ac) || "?"} → ${accName(f.to) || "?"}` : f.c);
+function favAdd(f, d) {
+  if (!f) return; if (f.a == null || !(f.k === "t" ? f.ac && f.to : f.c)) { close(); editor(null, { k: f.k, c: f.c, a: f.a, n: f.n, ac: f.ac, to: f.to, d }); return; }
+  const rec = { id: uid(), d, k: f.k, c: f.k === "t" ? "Transfer" : f.c, a: f.a, n: f.n || "", o: ++S.seq };
+  if (f.ac && S.accts.some(a => a.id === f.ac)) rec.ac = f.ac; if (f.k === "t") rec.to = f.to;
+  S.tx.push(rec); f.u = (f.u || 0) + 1; V.m = mkey(d); save(["m-" + mkey(d)]); close(); render();
+  toast(`Added ${favName(f)}, ${money(f.a)}`, () => { S.tx = S.tx.filter(x => x.id !== rec.id); f.u = Math.max(0, f.u - 1); save(["m-" + mkey(d)]); render(); });
+}
+function favManager() {
+  const draw = () => {
+    $("#sheet").innerHTML = `<h2>Favourites</h2><div class="form">
+      <p class="help" style="margin:0;font-size:14px">Tap a favourite in the new-entry screen to add it at once. To make one, tick "Save as a favourite" when you save an entry.</p>
+      ${S.favs.length ? `<ul class="pays">${S.favs.map(f => `<li><span>${esc(favName(f))}<span class="help" style="display:block;margin:0">${f.k === "t" ? "Transfer" : esc(f.c)}${f.ac && f.k !== "t" ? " · " + esc(accName(f.ac)) : ""}</span></span><span class="num">${f.a == null ? "–" : money(f.a)} <button type="button" class="lnk" data-fd="${esc(f.id)}" aria-label="Remove ${esc(favName(f))}" style="margin-left:6px;text-decoration:none;color:var(--mute);font-size:18px">×</button></span></li>`).join("")}</ul>` : `<p class="help" style="margin:0">No favourites yet.</p>`}
+      <div class="acts-row"><span class="sp"></span><button type="button" class="btn p" id="aN">Done</button></div></div>`;
+    $("#aN").onclick = () => { close(); editor(null); };
+    $("#sheet").querySelectorAll("[data-fd]").forEach(b => b.onclick = () => { S.favs = S.favs.filter(f => f.id !== b.dataset.fd); save([]); draw(); });
+  };
+  draw(); open();
+}
+
+// ---------- receipt photos: shrunk, and kept in this device's IndexedDB (not synced) ----------
+const CAM_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
+let pdb = null;
+function photoDb() { return pdb || (pdb = new Promise((res, rej) => { const r = indexedDB.open("cashlane-photos", 1); r.onupgradeneeded = () => r.result.createObjectStore("p"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); }
+async function photoTx(mode, fn) { const db = await photoDb(); return new Promise((res, rej) => { const t = db.transaction("p", mode); const r = fn(t.objectStore("p")); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); }
+const photoPut = (id, b) => photoTx("readwrite", st => st.put(b, id));
+const photoGet = id => photoTx("readonly", st => st.get(id));
+const photoDel = id => photoTx("readwrite", st => st.delete(id));
+const photoKeys = () => photoTx("readonly", st => st.getAllKeys());
+async function shrinkPhoto(file) {
+  let img; try { img = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (e) { img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
+  const w = img.width, h = img.height, k = Math.min(1, 1400 / Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("toBlob")), "image/jpeg", 0.72));
+}
+function viewPhoto(src) {
+  if (!src) return; const d = document.createElement("div"); d.className = "pv"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Receipt photo");
+  d.innerHTML = `<img src="${src}" alt="Receipt photo">`; const off = () => { d.remove(); document.removeEventListener("keydown", k, true); };
+  const k = e => { if (e.key === "Escape") { e.stopPropagation(); off(); } };
+  d.onclick = off; document.addEventListener("keydown", k, true); document.body.appendChild(d);
+}
+// Remove photos whose entry no longer exists on this device.
+async function photoTidy() { try { const ids = new Set(S.tx.map(t => t.id)); for (const k of await photoKeys()) if (!ids.has(k)) await photoDel(k); } catch (e) {} }
 
 // ---------- monthly report: print to PDF, or download as an Excel workbook ----------
 function reportData(k) {
@@ -1839,7 +1924,7 @@ function bindSettings() {
       const c = CUR.find(x => x[0] === st.cur) || CUR.find(x => x[0] === S.settings.cur) || CUR[0]; n.settings.cur = c[0]; n.settings.sym = c[1]; n.settings.group = S.settings.group;
       n.settings.opening = st.opening || 0; n.settings.openDate = st.openDate || months[0] + "-01"; n.settings.yearStart = Number(n.settings.openDate.slice(5, 7));
       if (st.large != null) n.settings.large = st.large; if (st.low != null) n.settings.low = st.low;
-      n.notes = S.sample ? [] : S.notes; n.accts = S.sample ? [] : S.accts; n.rec = S.sample ? [] : S.rec; n.loans = S.sample ? [] : S.loans; n.goals = S.sample ? [] : S.goals;
+      n.notes = S.sample ? [] : S.notes; n.accts = S.sample ? [] : S.accts; n.rec = S.sample ? [] : S.rec; n.loans = S.sample ? [] : S.loans; n.goals = S.sample ? [] : S.goals; n.favs = S.sample ? [] : S.favs;
       if (st.exp && st.exp.length) n.exp = st.exp; if (st.inc && st.inc.length) n.inc = st.inc; if (st.budgets) n.budgets = st.budgets;
       S = n; save(old);
     }
@@ -1988,6 +2073,7 @@ route();
 cloudInit();
 acctBoot(authQ); checkProviders();
 if (runRepeats()) render();
+setTimeout(photoTidy, 15000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && runRepeats()) render(); });
 window.MM = { get state() { return S; }, parseSheet, importRows, monthStats: k => { derive(); return monthStats(k); }, reset: () => { S = blank(); save([]); render(); } };
 if ("serviceWorker" in navigator && location.protocol === "https:" && !window.claude) { navigator.serviceWorker.register("sw.js").catch(() => {}); }
