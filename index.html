@@ -201,6 +201,19 @@ button.irow:hover{background:var(--zone)}
 .irow.tot{border-top:2px solid var(--ink);border-bottom:0;min-height:48px}
 .neg{color:var(--out)}
 .pempty{color:var(--mute);margin:0 0 12px;font-size:15px}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--zone);color:var(--mute);margin-left:6px;vertical-align:1px}
+.pill.due{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.pill.late{background:color-mix(in srgb,var(--out) 16%,transparent);color:var(--out)}
+.pill.ok{background:color-mix(in srgb,var(--in) 16%,transparent);color:var(--in)}
+.upc{margin-top:16px}
+.upc .panel{padding:12px 14px}
+.urow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.urow:last-child{border-bottom:0}
+.urow .t1{font-weight:600}
+.urow .t2{font-size:13px;color:var(--mute)}
+.urow .acts{display:flex;gap:6px;align-items:center}
+.chk{display:flex!important;align-items:center;gap:10px;font-size:15px;font-weight:500;min-height:40px}
+.chk input{width:20px;height:20px;accent-color:var(--co);margin:0}
 /* notes */
 .n-y{--nb:light-dark(#fff4c2,#38300f);--nl:light-dark(#efd977,#5e511d)}
 .n-g{--nb:light-dark(#dcf5e5,#112d1d);--nl:light-dark(#9fdcb6,#255a3c)}
@@ -276,6 +289,7 @@ nav.navb{display:none}
 
 <main class="g">
   <div id="banner"></div>
+  <div id="upcoming"></div>
   <div id="pins"></div>
 
   <section class="view" id="v-month">
@@ -326,6 +340,7 @@ nav.navb{display:none}
   <section class="view" id="v-plan" hidden>
     <div class="plan">
       <div class="panel" id="pAccts"></div>
+      <div class="panel" id="pBills"></div>
     </div>
   </section>
 
@@ -406,7 +421,7 @@ nav.navb{display:none}
 
 <script>
 {
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
@@ -432,7 +447,7 @@ function blank() {
   const t = today();
   return { v: 1, sample: false, updated: 0, seq: 0,
     settings: { cur: "BDT", sym: "৳", group: "intl", opening: 0, openDate: t.slice(0, 8) + "01", large: 2000, low: 1000, yearStart: 1, name: "Cashlane" },
-    exp: DEF_EXP.slice(), inc: DEF_INC.slice(), budgets: {}, tx: [], notes: [], accts: [] };
+    exp: DEF_EXP.slice(), inc: DEF_INC.slice(), budgets: {}, tx: [], notes: [], accts: [], rec: [] };
 }
 function sample() {
   const s = blank(); s.sample = true;
@@ -465,6 +480,8 @@ function sample() {
       if (d === 4) s.tx.push({ id: uid(), d: k + "-04", k: "t", c: "Transfer", a: 4000, n: "ATM", ac: "a-bank", to: "a-cash", o: ++s.seq });
     }
   }
+  s.rec = [{ id: "r-rent", k: "e", c: "House Rent", a: 18000, n: "Flat rent", ac: "a-bank", day: 3, mode: "remind", start: prev, done: { [prev]: "x", [cur]: "x" } },
+    { id: "r-net", k: "e", c: "Utility Bills", a: null, n: "Internet bill", ac: "a-bkash", day: Math.min(28, t.getDate() + 3), mode: "remind", start: cur, done: {} }];
   s.accts = [{ id: "a-bank", n: "City Bank", t: "bank", open: 10000 }, { id: "a-bkash", n: "bKash", t: "wallet", open: 1500 }, { id: "a-cash", n: "Cash", t: "cash", open: 1000 }];
   const toBank = /Salary|Freelance|Consultation|Rent|Utility|Savings|Loan|Subscriptions|Shopping/;
   s.tx.forEach(x => { if (x.k !== "t") x.ac = toBank.test(x.c) ? "a-bank" : x.c === "Mobile Recharge" || rnd() > .5 ? "a-bkash" : "a-cash"; });
@@ -479,6 +496,7 @@ function fix(s) {
   s.budgets = s.budgets || {}; s.tx = Array.isArray(s.tx) ? s.tx : []; s.seq = s.seq || s.tx.length;
   s.notes = Array.isArray(s.notes) ? s.notes.filter(n => n && n.id) : [];
   s.accts = Array.isArray(s.accts) ? s.accts.filter(a => a && a.id) : [];
+  s.rec = Array.isArray(s.rec) ? s.rec.filter(r => r && r.id).map(r => ({ ...r, done: r.done || {} })) : [];
   return s;
 }
 S = fix(loadLocal() || sample());
@@ -575,7 +593,7 @@ async function pushRemote() {
 }
 function syncFail(e) { setSync(e instanceof TypeError || !navigator.onLine ? "Offline · saved on this device" : e.status === 401 ? "Signed out" : "Not synced · saved on this device"); }
 function acctPush() { acctChain = acctChain.then(pushRemote).then(() => acct && setSync("Synced to your account")).catch(syncFail); return acctChain; }
-function adopt(remote) { S = fix(JSON.parse(JSON.stringify({ ...remote, sample: false }))); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} setSynced(S.updated); V.fy = null; render(); }
+function adopt(remote) { S = fix(JSON.parse(JSON.stringify({ ...remote, sample: false }))); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} setSynced(S.updated); V.fy = null; runRepeats(); render(); }
 async function acctSync() {
   if (!acct) return; lastPull = Date.now(); setSync("Syncing…");
   try {
@@ -780,7 +798,7 @@ function renderMonthAccts() {
   if ($("#mMove")) $("#mMove").onclick = () => editor(null, { k: "t" });
 }
 function renderPlan() {
-  $("#hero").innerHTML = `<div><h1 style="font-size:clamp(26px,5vw,40px)">Plan</h1><p class="finding" style="margin-top:10px">Your accounts and what's in each one.</p></div>`;
+  $("#hero").innerHTML = `<div><h1 style="font-size:clamp(26px,5vw,40px)">Plan</h1><p class="finding" style="margin-top:10px">Your accounts, bills and repeating payments.</p></div>`;
   const el = $("#pAccts"); const n = S.accts.length;
   const total = Object.values(D.ab).reduce((x, y) => x + y, 0);
   el.innerHTML = `<div class="acct-top" style="margin-bottom:10px"><span class="acct-ic">${PLAN_IC}</span><div><h2>Accounts</h2><p>${n ? `${n} ${n === 1 ? "account" : "accounts"} · balance now` : "Banks, mobile wallets and cash"}</p></div></div>
@@ -790,6 +808,7 @@ function renderPlan() {
   el.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => accEditor(S.accts.find(a => a.id === b.dataset.acc)));
   $("#pAddAcc").onclick = () => accEditor(null);
   if ($("#pMove")) $("#pMove").onclick = () => editor(null, { k: "t" });
+  renderBills();
 }
 const PLAN_IC = `<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2M7 6V4h10v2"/></svg>`;
 function accEditor(a) {
@@ -820,6 +839,91 @@ function accEditor(a) {
   };
 }
 const fmtDay = d => { if (!d) return "your start date"; const [y, m, x] = parts(d); return x + " " + MONTHS[m - 1].slice(0, 3) + " " + y; };
+
+
+// ---------- repeating entries and bill reminders ----------
+const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const recDate = (r, m) => m + "-" + pad(Math.min(r.day, daysIn(m)));
+const recName = r => r.n || r.c || "Repeating entry";
+// Each month from the start month to this one: auto items are added once their day comes; reminders wait for "Add".
+function runRepeats() {
+  if (S.sample) return 0; const t = today(), cur = t.slice(0, 7); let added = 0; const ms = new Set();
+  for (const r of S.rec) {
+    if (r.mode !== "auto" || r.a == null) continue;
+    for (let m = r.start; m <= cur; m = addM(m, 1)) {
+      const d = recDate(r, m); if (r.done[m] || d > t) continue;
+      const have = S.tx.find(x => x.r === r.id && mkey(x.d) === m); if (have) { r.done[m] = have.id; continue; }
+      const tx = { id: uid(), d, k: r.k, c: r.c, a: r.a, n: r.n, o: ++S.seq, r: r.id }; if (r.ac) tx.ac = r.ac;
+      S.tx.push(tx); r.done[m] = tx.id; added++; ms.add("m-" + m);
+    }
+  }
+  if (added) { save([...ms]); toast(`Added ${added} repeating ${added === 1 ? "entry" : "entries"}`); }
+  return added;
+}
+// Reminders that are overdue or due in the next 7 days, plus auto items that still need an amount.
+function upcoming() {
+  const t = today(), soon = ymd(new Date(Date.now() + 7 * 864e5)), out = [];
+  for (const r of S.rec) {
+    if (r.mode === "auto" && r.a != null) continue;
+    for (let m = r.start; m <= soon.slice(0, 7); m = addM(m, 1)) { const d = recDate(r, m); if (!r.done[m] && d <= soon && m >= addM(t.slice(0, 7), -2)) out.push({ r, m, d, late: d < t }); }
+  }
+  return out.sort((a, b) => a.d < b.d ? -1 : 1);
+}
+function dueText(u) { const t = today(); if (u.d === t) return ["Due today", "due"]; const days = Math.round((new Date(u.d) - new Date(t)) / 864e5); return days < 0 ? [`${-days} ${days === -1 ? "day" : "days"} late`, "late"] : [`Due in ${days} ${days === 1 ? "day" : "days"}`, "due"]; }
+function renderUpcoming() {
+  const el = $("#upcoming"); const list = V.view === "month" ? upcoming() : [];
+  if (!list.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="upc"><div class="panel"><div class="ph" style="margin:0"><h2 style="font-size:18px;margin:0">Bills to pay</h2><small><a href="#plan" style="color:var(--co);font-weight:600;text-decoration:none">All repeating</a></small></div>${list.map((u, i) => { const [tx, cls] = dueText(u); return `<div class="urow"><span><div class="t1">${esc(recName(u.r))}<span class="pill ${cls}">${tx}</span></div><div class="t2">${esc(fmtDay(u.d))}${u.r.a != null ? " · " + money(u.r.a) : ""}${u.r.ac ? " · " + esc(accName(u.r.ac)) : ""}</div></span><span class="acts"><button class="btn sm" data-skip="${i}">Skip</button><button class="btn p sm" data-add="${i}">${u.r.k === "i" ? "Received" : "Paid"}</button></span></div>`; }).join("")}</div></div>`;
+  el.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const u = list[b.dataset.add]; editor(null, { k: u.r.k, d: u.d > today() ? today() : u.d, c: u.r.c, a: u.r.a, n: u.r.n, ac: u.r.ac, rec: u.r.id, month: u.m }); });
+  el.querySelectorAll("[data-skip]").forEach(b => b.onclick = () => { const u = list[b.dataset.skip]; u.r.done[u.m] = "skip"; save([]); render(); toast("Skipped for " + mName(u.m), () => { delete u.r.done[u.m]; save([]); render(); }); });
+}
+function renderBills() {
+  const el = $("#pBills"); const n = S.rec.length; const cur = today().slice(0, 7);
+  const status = r => { if (r.done[cur]) return r.done[cur] === "skip" ? ["Skipped this month", ""] : ["Done this month", "ok"]; const d = recDate(r, cur); return d < today() ? ["Not added yet", "late"] : ["Next: " + fmtDay(d), ""]; };
+  el.innerHTML = `<div class="acct-top" style="margin-bottom:10px"><span class="acct-ic"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span><div><h2>Bills and repeating</h2><p>${n ? `${n} every month` : "Rent, salary, EMIs, subscriptions"}</p></div></div>
+    ${n ? `<div class="ilist">${S.rec.slice().sort((a, b) => a.day - b.day).map(r => { const [st, cls] = status(r); return `<button type="button" class="irow" data-rec="${esc(r.id)}"><span class="ic ${r.k === "i" ? "cash" : "other"}" aria-hidden="true" style="font-size:13px">${r.day}</span><span><div class="t1">${esc(recName(r))}</div><div class="t2">${ord(r.day)} monthly · ${r.mode === "auto" && r.a != null ? "automatic" : "reminder"}</div><div style="margin-top:3px"><span class="pill ${cls}" style="margin:0">${st}</span></div></span><span class="v num ${r.k === "i" ? "" : ""}">${r.a != null ? (r.k === "i" ? "+" : "−") + money(r.a) : "<small>varies</small>"}</span></button>`; }).join("")}</div>`
+      : `<p class="pempty">Add payments that happen every month. Cashlane can add them for you on the day, or remind you on the home screen so you can enter the exact amount.</p>`}
+    <div class="acts-row" style="margin-top:10px"><button class="btn p" id="pAddRec">Add repeating</button></div>`;
+  el.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => recEditor(S.rec.find(r => r.id === b.dataset.rec)));
+  $("#pAddRec").onclick = () => recEditor(null);
+}
+function recEditor(r) {
+  const isNew = !r; const t = today();
+  r = r ? { ...r } : { id: "", k: "e", c: "", a: null, n: "", ac: localStorage.getItem("cashlane-lastacc") || null, day: Number(t.slice(8)), mode: "remind", start: t.slice(0, 7), done: {} };
+  const draw = () => {
+    const list = r.k === "i" ? S.inc : S.exp;
+    $("#sheet").innerHTML = `<h2>${isNew ? "Add repeating" : "Edit repeating"}</h2><form class="form" id="recF" novalidate>
+      <div class="seg" role="group" aria-label="Type" style="width:100%"><button type="button" data-rk="e" aria-pressed="${r.k === "e"}" style="flex:1">Expense / bill</button><button type="button" data-rk="i" aria-pressed="${r.k === "i"}" style="flex:1">Income</button></div>
+      <label class="fld">Name<input type="text" id="r_n" maxlength="80" placeholder="${r.k === "i" ? "e.g. Salary from VPC" : "e.g. House rent, WiFi bill, Car EMI"}" value="${esc(r.n)}"></label>
+      <div class="two" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px">
+        <label class="fld">${r.k === "i" ? "Source" : "Category"}<select id="r_c">${list.map(c => `<option${c === r.c ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
+        <label class="fld">Day of the month<select id="r_d">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${i + 1 === r.day ? " selected" : ""}>${ord(i + 1)}${i >= 28 ? " (or last day)" : ""}</option>`).join("")}</select></label>
+      </div>
+      <label class="fld">Amount<input type="text" inputmode="decimal" id="r_a" placeholder="Leave empty if it changes every month" value="${r.a ?? ""}"></label>
+      ${S.accts.length ? `<label class="fld">${r.k === "i" ? "Paid into" : "Paid from"}<select id="r_ac"><option value="">No account</option>${S.accts.map(a => `<option value="${esc(a.id)}"${a.id === r.ac ? " selected" : ""}>${esc(a.n)}</option>`).join("")}</select></label>` : ""}
+      <div class="fld" role="radiogroup">When the day comes
+        <label class="chk"><input type="radio" name="r_m" value="remind"${r.mode !== "auto" ? " checked" : ""}>Remind me on the home screen</label>
+        <label class="chk"><input type="radio" name="r_m" value="auto"${r.mode === "auto" ? " checked" : ""}>Add it automatically</label>
+        <span class="help">Automatic adding needs a fixed amount.</span></div>
+      ${isNew ? `<label class="chk"><input type="checkbox" id="r_paid"${r.day < Number(t.slice(8)) ? " checked" : ""}>Already done for ${esc(mName(t.slice(0, 7)))}</label>` : ""}
+      <p class="err" id="recErr" role="alert"></p>
+      <div class="acts-row">${isNew ? "" : `<button type="button" class="btn d" id="rDel">Delete</button>`}<span class="sp"></span><button type="button" class="btn" id="aN">Cancel</button><button class="btn p">Save</button></div></form>`;
+    $("#aN").onclick = close;
+    $("#sheet").querySelectorAll("[data-rk]").forEach(b => b.onclick = () => { if (r.k !== b.dataset.rk) { grab(); r.k = b.dataset.rk; r.c = ""; draw(); } });
+    $("#recF").onsubmit = e => {
+      e.preventDefault(); grab(); const err = $("#recErr");
+      if (!r.n && !r.c) { err.textContent = "Give it a name."; return; }
+      if (Number.isNaN(r.a) || (r.a != null && r.a <= 0)) { err.textContent = "Enter the amount as a number, or leave it empty."; return; }
+      if (r.mode === "auto" && r.a == null) { err.textContent = "To add it automatically, enter the amount. Or choose a reminder."; return; }
+      const rec = { id: r.id || "r" + uid(), k: r.k, c: r.c, a: r.a, n: r.n, ac: r.ac || null, day: r.day, mode: r.mode, start: r.start, done: r.done };
+      if (isNew) { if ($("#r_paid").checked) rec.done[rec.start] = "skip"; S.rec.push(rec); } else Object.assign(S.rec.find(x => x.id === r.id), rec);
+      save([]); close(); runRepeats(); render(); toast(isNew ? "Repeating entry added" : "Saved");
+    };
+    if (!isNew) $("#rDel").onclick = () => { const i = S.rec.findIndex(x => x.id === r.id); const gone = S.rec.splice(i, 1)[0]; save([]); close(); render(); toast("Deleted. Entries already added stay", () => { S.rec.splice(i, 0, gone); save([]); render(); }); };
+  };
+  const grab = () => { r.n = $("#r_n").value.trim(); r.c = $("#r_c").value; r.day = Number($("#r_d").value); const v = evalAmt($("#r_a").value); r.a = v; r.ac = $("#r_ac") ? $("#r_ac").value || null : r.ac; r.mode = ($("#recF").querySelector("input[name=r_m]:checked") || {}).value || "remind"; };
+  draw(); open();
+}
 
 // ---------- numbers ----------
 function money(n, sign) {
@@ -874,7 +978,7 @@ function render() {
   document.querySelectorAll("[data-v]").forEach(a => a.setAttribute("aria-current", a.dataset.v === V.view ? "page" : "false"));
   for (const v of ["month", "year", "plan", "notes", "settings"]) $("#v-" + v).hidden = v !== V.view;
   $("#fab").hidden = V.view === "settings"; $("#fab").setAttribute("aria-label", V.view === "notes" ? "New note" : "Add entry");
-  renderPins();
+  renderPins(); renderUpcoming();
   if (V.view === "month") renderMonth();
   else if (V.view === "year") renderYear();
   else if (V.view === "notes") renderNotes();
@@ -1055,7 +1159,7 @@ let lastKind = "e";
 function editor(tx, preset) {
   const isNew = !tx;
   const lastAc = localStorage.getItem("cashlane-lastacc");
-  const t = tx ? { ...tx } : { id: uid(), k: preset?.k || lastKind, d: preset?.d || (V.m === today().slice(0, 7) ? today() : V.m + "-01"), c: "", a: null, n: "", ac: preset?.ac || (S.accts.some(a => a.id === lastAc) ? lastAc : null), to: preset?.to || null };
+  const t = tx ? { ...tx } : { id: uid(), k: preset?.k || lastKind, d: preset?.d || (V.m === today().slice(0, 7) ? today() : V.m + "-01"), c: preset?.c || "", a: preset?.a ?? null, n: preset?.n || "", ac: preset?.ac || (S.accts.some(a => a.id === lastAc) ? lastAc : null), to: preset?.to || null };
   if (t.k === "t" && !tx) { t.ac = preset?.ac || (S.accts[0] && S.accts[0].id); t.to = preset?.to || (S.accts.find(a => a.id !== t.ac) || {}).id; }
   const sh = $("#sheet");
   const draw = () => {
@@ -1067,6 +1171,7 @@ function editor(tx, preset) {
       <div class="seg" role="group" aria-label="Type" style="width:100%"><button type="button" data-k="e" aria-pressed="${t.k === "e"}" style="flex:1">Expense</button><button type="button" data-k="i" aria-pressed="${t.k === "i"}" style="flex:1">Income</button>${S.accts.length >= 2 || isT ? `<button type="button" data-k="t" aria-pressed="${isT}" style="flex:1">Transfer</button>` : ""}</div>
       <label>Amount<input class="amt" id="edA" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${t.a ?? ""}"><span class="eq" id="edEq">You can type sums, like 40+60+120</span></label>
       ${isT ? `<div>${lab("From")}${chips("edFrom", t.ac)}</div><div>${lab("To")}${chips("edTo", t.to)}</div>` : `<div>${lab(t.k === "i" ? "Source" : "Category")}<div class="cats" id="edC">${list.map(c => `<button type="button" aria-pressed="${t.c === c}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div></div>${S.accts.length ? `<div>${lab(t.k === "i" ? "Paid into" : "Paid from")}${chips("edAc", t.ac, "No account")}</div>` : ""}`}
+      ${isNew && !isT && !preset?.rec ? `<label class="chk"><input type="checkbox" id="edRep">Repeat every month on this date</label>` : ""}
       <div class="two"><label>Date<input type="date" id="edD" value="${t.d}" required></label><label>Note<input type="text" id="edN" value="${esc(t.n)}" placeholder="${isT ? "Optional" : t.k === "i" ? "From whom, what for" : "What was it"}" maxlength="140"></label></div>
       <div class="acts-row">${isNew ? "" : '<button type="button" class="btn d" id="edDel">Delete</button>'}<span class="sp"></span><button type="button" class="btn" id="edX">Cancel</button>${isNew ? '<button type="button" class="btn" id="edMore">Save, add another</button>' : ""}<button class="btn p">Save</button></div>
     </form>`;
@@ -1091,6 +1196,8 @@ function editor(tx, preset) {
       if (t.ac && t.k !== "t") try { localStorage.setItem("cashlane-lastacc", t.ac); } catch (e) {}
       const months = [mkey(rec.d)];
       if (tx) { months.push(mkey(tx.d)); Object.assign(tx, rec); } else S.tx.push(rec);
+      if (preset?.rec) { const r = S.rec.find(x => x.id === preset.rec); if (r) { r.done[preset.month] = rec.id; rec.r = r.id; } }
+      if ($("#edRep") && $("#edRep").checked) { const m = mkey(rec.d); S.rec.push({ id: "r" + uid(), k: rec.k, c: rec.c, a: rec.a, n: rec.n, ac: rec.ac || null, day: Number(rec.d.slice(8)), mode: "auto", start: m, done: { [m]: rec.id } }); rec.r = S.rec[S.rec.length - 1].id; }
       if (rec.k !== "t") lastKind = rec.k; V.m = mkey(rec.d); save(months.map(m => "m-" + m));
       if (more) { close(); render(); editor(null, { k: rec.k, d: rec.d }); toast("Saved"); } else { close(); render(); }
     };
@@ -1240,7 +1347,7 @@ function bindSettings() {
       const c = CUR.find(x => x[0] === st.cur) || CUR.find(x => x[0] === S.settings.cur) || CUR[0]; n.settings.cur = c[0]; n.settings.sym = c[1]; n.settings.group = S.settings.group;
       n.settings.opening = st.opening || 0; n.settings.openDate = st.openDate || months[0] + "-01"; n.settings.yearStart = Number(n.settings.openDate.slice(5, 7));
       if (st.large != null) n.settings.large = st.large; if (st.low != null) n.settings.low = st.low;
-      n.notes = S.sample ? [] : S.notes; n.accts = S.sample ? [] : S.accts;
+      n.notes = S.sample ? [] : S.notes; n.accts = S.sample ? [] : S.accts; n.rec = S.sample ? [] : S.rec;
       if (st.exp && st.exp.length) n.exp = st.exp; if (st.inc && st.inc.length) n.inc = st.inc; if (st.budgets) n.budgets = st.budgets;
       S = n; save(old);
     }
@@ -1387,6 +1494,8 @@ const authQ = takeAuthHash();
 route();
 cloudInit();
 acctBoot(authQ); checkProviders();
+if (runRepeats()) render();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && runRepeats()) render(); });
 window.MM = { get state() { return S; }, parseSheet, importRows, monthStats: k => { derive(); return monthStats(k); }, reset: () => { S = blank(); save([]); render(); } };
 if ("serviceWorker" in navigator && location.protocol === "https:" && !window.claude) { navigator.serviceWorker.register("sw.js").catch(() => {}); }
 }
