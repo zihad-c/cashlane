@@ -509,7 +509,7 @@ nav.navb{display:none}
 
 <script>
 {
-const VERSION = "1.13.0";
+const VERSION = "2.0.0";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
@@ -622,6 +622,15 @@ const BN = {
   "The only way in is to erase Cashlane from this device and start again.": "ঢোকার একমাত্র উপায় হলো এই ডিভাইস থেকে Cashlane মুছে নতুন করে শুরু করা।", "Use fingerprint or face": "আঙুলের ছাপ বা মুখ ব্যবহার করুন",
   "Ask for a PIN when Cashlane opens, so no one else who picks up your phone can see your money. It applies to this device only.": "Cashlane খোলার সময় পিন চাইবে, যাতে অন্য কেউ আপনার ফোন হাতে নিলেও টাকার হিসাব দেখতে না পারে। শুধু এই ডিভাইসে প্রযোজ্য।",
   "Ask for a PIN or your fingerprint when Cashlane opens, so no one else who picks up your phone can see your money. It applies to this device only.": "Cashlane খোলার সময় পিন বা আঙুলের ছাপ চাইবে, যাতে অন্য কেউ আপনার ফোন হাতে নিলেও টাকার হিসাব দেখতে না পারে। শুধু এই ডিভাইসে প্রযোজ্য।",
+  // family sharing
+  "Family sharing": "পরিবারের সাথে শেয়ার", "Family ledger": "পরিবারের হিসাব", "Invite": "আমন্ত্রণ জানান", "Open": "খুলুন", "Leave": "ছেড়ে দিন", "Switch to my own ledger": "আমার নিজের হিসাবে ফিরুন",
+  "shared their ledger with you": "আপনার সাথে তাদের হিসাব শেয়ার করেছেন", "Family member's email": "পরিবারের সদস্যের ইমেইল", "Synced · family ledger": "সিঙ্ক হয়েছে · পরিবারের হিসাব", "Stop sharing?": "শেয়ার বন্ধ করবেন?",
+  "Stop sharing": "শেয়ার বন্ধ করুন", "Back to your own ledger": "নিজের হিসাবে ফিরে এসেছেন", "This is a shared ledger. Switch to your own ledger first": "এটি শেয়ার করা হিসাব। আগে নিজের হিসাবে ফিরুন",
+  "Enter their email address.": "তাদের ইমেইল ঠিকানা লিখুন।", "That's your own email.": "এটি আপনার নিজের ইমেইল।", "Already shared with that email.": "এই ইমেইলের সাথে আগেই শেয়ার করা আছে।", "Leave this shared ledger?": "এই শেয়ার করা হিসাব ছেড়ে দেবেন?",
+  "You left the shared ledger": "আপনি শেয়ার করা হিসাব ছেড়ে দিয়েছেন", "Send message": "মেসেজ পাঠান", "Copy message": "মেসেজ কপি করুন", "Copied": "কপি হয়েছে", "Start your own ledger first, then share it.": "আগে নিজের হিসাব শুরু করুন, তারপর শেয়ার করুন।",
+  "Confirm your own email address first, then try again.": "আগে আপনার ইমেইল নিশ্চিত করুন, তারপর আবার চেষ্টা করুন।", "Combined. Check for any entries you made twice": "দুটো মিলিয়ে দেওয়া হয়েছে। দুবার লেখা এন্ট্রি থাকলে দেখে নিন",
+  "Share your ledger with your family. They sign in to Cashlane with the email you add here, then open your ledger from this screen. Everyone can add and edit entries.": "পরিবারের সাথে আপনার হিসাব শেয়ার করুন। তারা এখানে দেওয়া ইমেইল দিয়ে Cashlane-এ সাইন ইন করে এই স্ক্রিন থেকে আপনার হিসাব খুলবেন। সবাই এন্ট্রি যোগ ও এডিট করতে পারবেন।",
+  "Both: combine them (entries are matched, nothing is lost)": "দুটোই: মিলিয়ে দিন (এন্ট্রি মেলানো হবে, কিছু হারাবে না)", "Which data should we keep?": "কোন ডেটা রাখবেন?", "Keep": "রাখুন",
   // daily reminder
   "Daily reminder": "প্রতিদিনের রিমাইন্ডার", "Remind me at": "যখন মনে করাবে", "Add to Google Calendar": "Google ক্যালেন্ডারে যোগ করুন", "Other calendar (.ics)": "অন্য ক্যালেন্ডার (.ics)",
   "Show a nudge in the app if I haven't added anything": "কিছু যোগ না করলে অ্যাপে মনে করিয়ে দিন", "Nudge is on": "মনে করানো চালু হয়েছে", "Nudge is off": "মনে করানো বন্ধ হয়েছে",
@@ -678,7 +687,8 @@ const BN_RX = [
   ["^Every day at (\\d+:\\d+) (am|pm)$", (t, ap) => `প্রতিদিন ${t} ${ap === "am" ? "AM" : "PM"}`],
   ["^On · (\\d)-digit PIN( and fingerprint)?$", (n, f) => `চালু · ${n} অঙ্কের পিন${f ? " ও আঙুলের ছাপ" : ""}`],
   ["^Low (\\S+)$", x => `নিম্নসীমা ${x}`], ["^(Income|Expense) · (.+)$", (k, a) => `${k === "Income" ? "আয়" : "খরচ"} · ${a}`],
-  ["^Edit note (.+)$", t => `নোট এডিট: ${t}`], ["^Monthly budget for (.+)$", c => `${c}-এর মাসিক বাজেট`], ["^Remove (.+)$", x => `${x} সরান`],
+  ["^Opened (.+)'s ledger$", e => `${e}-এর হিসাব খোলা হয়েছে`], ["^Stopped sharing with (.+)$", e => `${e}-এর সাথে শেয়ার বন্ধ হয়েছে`], ["^(.+) stopped sharing\\. Back to your own ledger$", e => `${e} শেয়ার বন্ধ করেছেন। নিজের হিসাবে ফিরে এসেছেন`],
+  ["^Invited (.+)$", e => `${e}-কে আমন্ত্রণ জানানো হয়েছে`], ["^Edit note (.+)$", t => `নোট এডিট: ${t}`], ["^Monthly budget for (.+)$", c => `${c}-এর মাসিক বাজেট`], ["^Remove (.+)$", x => `${x} সরান`],
   ["^Add to (.+)$", g => `${g}-এ যোগ করুন`], ["^Take money out of (.+)$", g => `${g} থেকে টাকা তুলুন`], ["^Money back from (.+)$", p => `${p}-এর কাছ থেকে ফেরত`], ["^Payment to (.+)$", p => `${p}-কে পরিশোধ`],
   ["^(.+) owes you$", p => `${p} আপনাকে দেবে`], ["^You owe (.+)$", p => `আপনি ${p}-কে দেবেন`],
   ["^The PDF and Excel file also list loans, goals and all (\\d+) entries\\.$", n => `PDF আর এক্সেল ফাইলে লোন, লক্ষ্য আর সব ${n}টি এন্ট্রিও থাকবে।`],
@@ -795,7 +805,7 @@ S = fix(loadLocal() || sample());
 
 // ---------- persistence: device + Claude account when available ----------
 let cloud = null; const dirty = new Set(); let flushT = 0; const chains = {};
-function setSync(t) { $("#sync").textContent = t; if (/^Synced/.test(t) && typeof V !== "undefined" && V.view === "settings" && typeof renderAcct === "function") renderAcct(); }
+function setSync(t) { if (book && t === "Synced to your account") t = "Synced · family ledger"; $("#sync").textContent = t; if (/^Synced/.test(t) && typeof V !== "undefined" && V.view === "settings" && typeof renderAcct === "function") renderAcct(); }
 function save(months) {
   S.updated = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { setSync("Could not save. Export a backup"); }
@@ -874,27 +884,86 @@ async function acctFresh() {
     .then(j => acctSet(j)).catch(e => { if (e.status === 400 || e.status === 401 || e.status === 403) acctGone(); else throw e; }).finally(() => { refreshing = null; });
   return refreshing;
 }
-function acctGone() { acct = null; acctStore(); setSync("Signed out. Sign in to sync again"); if (V.view === "settings") renderAcct(); }
+function acctGone() { acct = null; acctStore(); book = null; bookStore(); baseSet(null); setSync("Signed out. Sign in to sync again"); if (V.view === "settings") renderAcct(); }
+// The ledger this device syncs with: your own, or a family member's that was shared with you.
+const BOOKKEY = "cashlane-book", BASEKEY = "cashlane-base";
+let book = null; try { book = JSON.parse(localStorage.getItem(BOOKKEY) || "null"); } catch (e) { book = null; }
+if (book && (!acct || book.me !== acct.user.id)) book = null;
+function bookStore() { try { book ? localStorage.setItem(BOOKKEY, JSON.stringify(book)) : localStorage.removeItem(BOOKKEY); } catch (e) {} }
+const bookId = () => (book && book.id) || acct.user.id;
+// The last copy this device and the server agreed on: the common starting point when both sides changed.
+function baseGet() { try { return JSON.parse(localStorage.getItem(BASEKEY) || "null"); } catch (e) { return null; } }
+function baseSet(d) { try { d ? localStorage.setItem(BASEKEY, JSON.stringify(d)) : localStorage.removeItem(BASEKEY); } catch (e) {} }
+const LISTS = ["tx", "notes", "accts", "rec", "loans", "goals", "favs"];
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const plain = d => { const c = JSON.parse(JSON.stringify(d)); delete c.sample; return c; };
+const sameData = (a, b) => same({ ...a, updated: 0 }, { ...b, updated: 0 });
+// Three-way merge, item by item. An item changed on one side only takes that change; changed on both, this
+// device wins; deleted on one side and untouched on the other, it stays deleted; added on either side, it is kept.
+function merge3(base, mine, theirs) {
+  base = base || {}; const out = JSON.parse(JSON.stringify(theirs));
+  for (const k of LISTS) {
+    const B = new Map((base[k] || []).map(x => [x.id, x])), L = new Map((mine[k] || []).map(x => [x.id, x])), R = new Map((theirs[k] || []).map(x => [x.id, x]));
+    const res = [];
+    for (const id of new Set([...R.keys(), ...L.keys()])) {
+      const b = B.get(id), l = L.get(id), r = R.get(id);
+      if (l && r) res.push(b && same(l, b) ? r : l);
+      else if (l) { if (!b || !same(l, b)) res.push(l); }
+      else if (r) { if (!b || !same(r, b)) res.push(r); }
+    }
+    out[k] = res;
+  }
+  for (const k of ["settings", "budgets"]) {
+    const b = base[k] || {}, l = mine[k] || {}, o = { ...(theirs[k] || {}) };
+    for (const key of new Set([...Object.keys(l), ...Object.keys(b)])) if (!same(l[key], b[key])) { if (key in l) o[key] = l[key]; else delete o[key]; }
+    out[k] = o;
+  }
+  for (const k of ["exp", "inc"]) out[k] = base[k] && same(mine[k], base[k]) ? theirs[k] : mine[k];
+  out.seq = Math.max(mine.seq || 0, theirs.seq || 0); out.v = mine.v || theirs.v || 1;
+  return out;
+}
 const synced = () => Number(localStorage.getItem(SKEY)) || 0;
 const setSynced = v => { try { localStorage.setItem(SKEY, String(v || 0)); } catch (e) {} };
-async function pullRemote() { const rows = await sb("/rest/v1/ledgers?select=data,updated_at&user_id=eq." + acct.user.id); return rows && rows[0] ? rows[0].data : null; }
+async function pullRow() { const rows = await sb("/rest/v1/ledgers?select=data,updated_at&user_id=eq." + bookId()); return rows && rows[0] ? rows[0] : null; }
+async function pullRemote() { const r = await pullRow(); return r ? r.data : null; }
+// Save this device's ledger to the server. If someone else saved since this device last synced, merge first.
+// The write only lands if the server copy is still the one we merged with; otherwise it merges again.
 async function pushRemote() {
-  if (!acct || S.sample) return; const snap = JSON.parse(JSON.stringify(S)); delete snap.sample;
-  await sb("/rest/v1/ledgers?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: acct.user.id, data: snap, updated_at: new Date(snap.updated || Date.now()).toISOString() }) });
-  setSynced(snap.updated);
+  if (!acct || S.sample) return; const sent = plain(S);
+  for (let i = 0; i < 4; i++) {
+    const row = await pullRow(); const base = baseGet(); let data = sent;
+    const known = base ? base.updated : synced(); // the server version this device last saw
+    if (row && row.data.updated !== known && !sameData(row.data, sent)) data = merge3(base, sent, row.data);
+    data = { ...data, updated: Math.max(Date.now(), (row && row.data.updated || 0) + 1) };
+    const at = new Date(data.updated).toISOString();
+    if (row) {
+      const res = await sb(`/rest/v1/ledgers?user_id=eq.${bookId()}&updated_at=eq.${encodeURIComponent(row.updated_at)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ data, updated_at: at }) });
+      if (!res || !res.length) continue; // someone saved in between: merge again
+    } else {
+      if (book) { const e = new Error("This shared ledger is no longer available."); e.gone = true; throw e; }
+      await sb("/rest/v1/ledgers?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: acct.user.id, data, updated_at: at }) });
+    }
+    baseSet(data); setSynced(data.updated);
+    // Bring in what came from the other side, keeping anything typed on this device while we were saving.
+    if (!sameData(data, sent)) { const now = plain(S); S = fix(sameData(now, sent) ? data : { ...merge3(sent, now, data), updated: Date.now() }); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} V.fy = null; render(); if (!sameData(now, sent)) { clearTimeout(acctT); acctT = setTimeout(acctPush, 300); } }
+    else if (S.updated === sent.updated) { S.updated = data.updated; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+    return;
+  }
+  throw new Error("Others are saving at the same moment. Try again in a few seconds.");
 }
 function syncFail(e) { setSync(e instanceof TypeError || !navigator.onLine ? "Offline · saved on this device" : e.status === 401 ? "Signed out" : "Not synced · saved on this device"); }
-function acctPush() { acctChain = acctChain.then(pushRemote).then(() => acct && setSync("Synced to your account")).catch(syncFail); return acctChain; }
-function adopt(remote) { S = fix(JSON.parse(JSON.stringify({ ...remote, sample: false }))); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} setSynced(S.updated); V.fy = null; runRepeats(); render(); }
+function acctPush() { acctChain = acctChain.then(pushRemote).then(() => acct && setSync("Synced to your account")).catch(e => e.gone ? bookGone() : syncFail(e)); return acctChain; }
+function adopt(remote) { S = fix(JSON.parse(JSON.stringify({ ...remote, sample: false }))); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} setSynced(S.updated); baseSet(plain(S)); V.fy = null; runRepeats(); render(); }
 async function acctSync() {
   if (!acct) return; lastPull = Date.now(); setSync("Syncing…");
   try {
     await acctChain; const remote = await pullRemote(); if (!acct) return;
-    const ru = (remote && remote.updated) || 0, lu = S.sample ? 0 : (S.updated || 0);
-    if (remote && (ru > lu || S.sample)) adopt(remote);
-    else if (!S.sample && lu > ru) await pushRemote();
+    if (!remote && book) { bookGone(); return; }
+    const base = baseGet(), mineChanged = !S.sample && (S.updated || 0) > synced(), theirsChanged = remote && remote.updated !== (base ? base.updated : synced());
+    if (remote && (S.sample || (theirsChanged && !mineChanged))) adopt(remote);
+    else if (!S.sample && (mineChanged || !remote)) await pushRemote();
     setSync(S.sample ? "Signed in · sample data" : "Synced to your account");
-  } catch (e) { syncFail(e); }
+  } catch (e) { if (e.gone) bookGone(); else syncFail(e); }
 }
 // After a fresh sign-in: decide whose data wins when both this device and the account have entries.
 async function acctAfterSignIn() {
@@ -904,8 +973,9 @@ async function acctAfterSignIn() {
   if (remote && mine && remote.updated !== S.updated) {
     const n = (remote.tx || []).length, when = remote.updated ? new Date(remote.updated).toLocaleString() : "unknown";
     const f = await ask("Which data should we keep?", `<p style="margin:0">Your account already has <b>${n} entries</b> (last changed ${esc(when)}). This device has <b>${S.tx.length} ${S.tx.length === 1 ? "entry" : "entries"}</b>.</p>
-      <label>Keep<select id="f_keep"><option value="remote">The account's ${n} entries (this device's copy is replaced)</option><option value="local">This device's ${S.tx.length} ${S.tx.length === 1 ? "entry" : "entries"} (the account's copy is replaced)</option></select></label>
+      <label>Keep<select id="f_keep"><option value="both">Both: combine them (entries are matched, nothing is lost)</option><option value="remote">The account's ${n} entries (this device's copy is replaced)</option><option value="local">This device's ${S.tx.length} ${S.tx.length === 1 ? "entry" : "entries"} (the account's copy is replaced)</option></select></label>
       <span class="help">Not sure? Choose the account, then use Export backup on another device first next time.</span>`, "Continue");
+    if (f && f.keep === "both") { S = fix({ ...merge3(null, plain(S), remote), updated: Date.now() }); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} baseSet(null); await acctPush(); render(); toast("Combined. Check for any entries you made twice"); return; }
     if (f && f.keep === "local") { S.updated = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} await acctPush(); render(); return; }
     adopt(remote); setSync("Synced to your account"); return;
   }
@@ -962,6 +1032,78 @@ function authSheet(mode, msg, keepEmail) {
     } catch (e) { err.textContent = friendly(e); btn.disabled = false; btn.textContent = old; }
   };
 }
+// ---------- family sharing: one ledger, used by several accounts ----------
+// The owner invites people by email. Anyone who signs in with that (confirmed) email can open and edit
+// the owner's ledger. Saves merge item by item, so entries made at the same time on two phones are both kept.
+// Needs the shares table and policies in supabase/family-sharing.sql.
+let famOk = null; // null = not checked yet, false = the server isn't set up for sharing
+const myEmail = () => (acct && acct.user.email || "").toLowerCase();
+async function famLoad() {
+  try { const rows = await sb("/rest/v1/shares?select=owner,email,owner_email,created_at&order=created_at"); famOk = true;
+    return { mine: rows.filter(r => r.owner === acct.user.id), withMe: rows.filter(r => r.email === myEmail() && r.owner !== acct.user.id) };
+  } catch (e) { if (e.status === 404 || e.code === "PGRST205" || e.code === "42P01") famOk = false; throw e; }
+}
+async function renderFamily() {
+  let el = $("#famBox"); if (!el || !acct) return; if (famOk === false) { el.innerHTML = ""; return; }
+  let d; try { d = await famLoad(); } catch (e) { el.innerHTML = famOk === false ? "" : `<p class="help" style="margin:0">Family sharing couldn't load. ${esc(friendly(e))}</p>`; return; }
+  el = $("#famBox"); if (!el) return; // the card may have been redrawn while loading
+  const $f = q => el.querySelector(q);
+  const head = `<div style="font-weight:600;margin:6px 0 4px">Family sharing</div>`;
+  if (book) {
+    el.innerHTML = `${head}<p class="help" style="margin:0 0 8px;font-size:14px">You're using <b>${esc(book.email)}</b>'s shared ledger. Everyone in the family sees the same entries, and changes sync within a minute.</p>
+      <div class="acts-row"><button class="btn p" id="fMine">Switch to my own ledger</button><button class="btn d" id="fLeave">Leave</button></div>`;
+    $f("#fMine").onclick = () => openBook(null);
+    $f("#fLeave").onclick = async () => { if (!await ask("Leave this shared ledger?", `<p style="margin:0">You'll go back to your own ledger. ${esc(book.email)} can invite you again later.</p>`, "Leave", true)) return; const b = book; try { await sb(`/rest/v1/shares?owner=eq.${b.id}&email=eq.${encodeURIComponent(myEmail())}`, { method: "DELETE" }); } catch (e) { toast(friendly(e)); return; } await openBook(null); toast("You left the shared ledger"); };
+    return;
+  }
+  el.innerHTML = `${head}
+    ${d.withMe.map(r => `<div class="irow" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="ic other" aria-hidden="true">${esc((r.owner_email || "?")[0].toUpperCase())}</span><span><div class="t1" style="overflow:hidden;text-overflow:ellipsis">${esc(r.owner_email || "Someone")}</div><div class="t2">shared their ledger with you</div></span><button class="btn p" data-open="${esc(r.owner)}" data-em="${esc(r.owner_email || "")}">Open</button></div>`).join("")}
+    <p class="help" style="margin:4px 0 8px;font-size:14px">Share your ledger with your family. They sign in to Cashlane with the email you add here, then open your ledger from this screen. Everyone can add and edit entries.</p>
+    ${d.mine.length ? `<ul class="pays" style="margin-bottom:8px">${d.mine.map(r => `<li><span style="overflow:hidden;text-overflow:ellipsis">${esc(r.email)}</span><button type="button" class="lnk" data-unshare="${esc(r.email)}" style="text-decoration:none;color:var(--out)">Remove</button></li>`).join("")}</ul>` : ""}
+    <form class="acts-row" id="fInv" novalidate><input type="email" id="fEm" placeholder="Family member's email" aria-label="Family member's email" autocomplete="off" style="flex:1 1 12em"><button class="btn">Invite</button></form><p class="err" id="fErr" role="alert"></p>`;
+  el.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openBook({ id: b.dataset.open, email: b.dataset.em }));
+  el.querySelectorAll("[data-unshare]").forEach(b => b.onclick = async () => { const em = b.dataset.unshare; if (!await ask("Stop sharing?", `<p style="margin:0">${esc(em)} won't be able to see or change your ledger any more.</p>`, "Stop sharing", true)) return; try { await sb(`/rest/v1/shares?owner=eq.${acct.user.id}&email=eq.${encodeURIComponent(em)}`, { method: "DELETE" }); toast("Stopped sharing with " + em); } catch (e) { toast(friendly(e)); } renderAcct(); });
+  $f("#fInv").onsubmit = async e => {
+    e.preventDefault(); const em = $f("#fEm").value.trim().toLowerCase(), err = $f("#fErr"); err.textContent = "";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { err.textContent = "Enter their email address."; return; }
+    if (em === myEmail()) { err.textContent = "That's your own email."; return; }
+    if (S.sample) { err.textContent = "Start your own ledger first, then share it."; return; }
+    try { await sb("/rest/v1/shares", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ owner: acct.user.id, email: em, owner_email: myEmail() }) }); }
+    catch (er) { err.textContent = er.code === "23505" ? "Already shared with that email." : /row-level security/i.test(er.message) ? "Confirm your own email address first, then try again." : friendly(er); return; }
+    renderAcct(); famInvited(em);
+  };
+}
+function famInvited(em) {
+  const link = location.origin + location.pathname, msg = `I've shared my Cashlane money ledger with you. Open ${link}, sign in with ${em}, then go to Settings and tap Open under Family sharing.`;
+  $("#sheet").innerHTML = `<h2>Invited ${esc(em)}</h2><div class="form"><p style="margin:0">Cashlane doesn't send an email, so let them know. They need to sign in with <b>${esc(em)}</b> and open your ledger from Settings.</p>
+    <textarea id="fMsg" rows="4" readonly style="font-size:15px">${esc(msg)}</textarea>
+    <div class="acts-row"><span class="sp"></span><button type="button" class="btn" id="aN">Close</button><button type="button" class="btn p" id="fSend">${navigator.share ? "Send message" : "Copy message"}</button></div></div>`;
+  open(); $("#aN").onclick = close;
+  $("#fSend").onclick = async () => { try { if (navigator.share) await navigator.share({ text: msg }); else { await navigator.clipboard.writeText(msg); toast("Copied"); } } catch (e) {} };
+}
+// Switch this device between your own ledger and a shared one. Unsynced changes are saved first.
+async function openBook(b) {
+  setSync("Syncing…");
+  try { clearTimeout(acctT); await acctChain; if (!S.sample && (S.updated || 0) > synced()) await pushRemote(); }
+  catch (e) { if (!e.gone) { syncFail(e); toast("Couldn't save your changes first. " + friendly(e)); return; } }
+  book = b ? { id: b.id, email: b.email, me: acct.user.id } : null; bookStore(); baseSet(null); setSynced(0);
+  let row; try { row = await pullRow(); } catch (e) { syncFail(e); toast(friendly(e)); return; }
+  if (row) adopt(row.data);
+  else if (book) { bookGone(); return; }
+  else { S = blank(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} render(); }
+  V.m = today().slice(0, 7); setSync("Synced to your account"); render();
+  toast(book ? `Opened ${book.email}'s ledger` : "Back to your own ledger");
+}
+async function bookGone() {
+  const em = book && book.email; book = null; bookStore(); baseSet(null); setSynced(0);
+  // The local copy is the shared ledger: drop it and load your own, never merge the two.
+  S = blank(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  try { const row = await pullRow(); if (row) adopt(row.data); else render(); setSync("Synced to your account"); } catch (e) { syncFail(e); render(); }
+  toast(`${em || "The owner"} stopped sharing. Back to your own ledger`); if (V.view === "settings") renderAcct();
+}
+// A shared ledger checks for others' changes every minute while the app is open.
+setInterval(() => { if (book && acct && document.visibilityState === "visible" && Date.now() - lastPull > 55000) acctSync(); }, 15000);
+
 const CLOUD = `<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v5m-2.2-2.2L12 16l2.2-2.2"/></svg>`;
 function renderAcct() {
   const el = $("#acctPanel"); if (!el) return; el.hidden = !acctOn(); if (el.hidden) return;
@@ -976,10 +1118,12 @@ function renderAcct() {
     $("#dataNote").textContent = "Your data never leaves your device unless you export it or sign in.";
   } else {
     const ls = synced(), em = acct.user.email || "";
-    el.innerHTML = `<div class="acct"><div class="acct-top"><span class="acct-ic" aria-hidden="true">${esc((em[0] || "?").toUpperCase())}</span><div style="min-width:0"><h2>Your account</h2><p style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(em)}</p></div></div>
+    el.innerHTML = `<div class="acct"><div class="acct-top"><span class="acct-ic" aria-hidden="true">${esc((em[0] || "?").toUpperCase())}</span><div style="min-width:0"><h2>${book ? "Family ledger" : "Your account"}</h2><p style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(em)}</p></div></div>
       <p class="note"><span><span class="dot"></span>Changes save to your account automatically.${ls ? " Last synced " + esc(new Date(ls).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })) + "." : ""}</span></p>
       <div class="acts-row"><button class="btn" id="aSync">Sync now</button>${acct.user.google ? "" : `<button class="btn" id="aPw">Change password</button>`}<button class="btn" id="aOut">Sign out</button></div>
+      <div id="famBox"></div>
       <div class="acts-row"><button class="btn d" id="aDel">Delete account</button></div></div>`;
+    renderFamily();
     $("#aSync").onclick = async () => { await acctSync(); renderAcct(); toast($("#sync").textContent); };
     if ($("#aPw")) $("#aPw").onclick = () => authSheet("newpw");
     $("#aOut").onclick = signOut; $("#aDel").onclick = deleteAcct;
@@ -992,14 +1136,14 @@ async function signOut() {
   try { clearTimeout(acctT); if (!S.sample && (S.updated || 0) > synced()) await pushRemote(); } catch (e) {
     if (!await ask("Some changes aren't synced yet", `<p style="margin:0">${esc(friendly(e))} If you sign out now, changes made since the last sync are lost. Export a backup first if you want to keep them.</p>`, "Sign out anyway", true)) { syncFail(e); return; } }
   try { await sb("/auth/v1/logout", { method: "POST" }); } catch (e) {}
-  acct = null; acctStore(); setSynced(0); S = blank(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  acct = null; acctStore(); setSynced(0); baseSet(null); book = null; bookStore(); S = blank(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   V.m = today().slice(0, 7); V.fy = null; setSync("Saved on this device"); render(); toast("Signed out");
 }
 async function deleteAcct() {
   const f = await ask("Delete your account?", `<p style="margin:0">Your account <b>${esc(acct.user.email)}</b> and all the data saved in it will be permanently deleted. The copy on this device stays, so you can keep using Cashlane without an account.</p><label>Type DELETE to confirm<input type="text" id="f_conf" autocomplete="off"></label>`, "Delete account", true);
   if (!f) return; if (String(f.conf).trim().toUpperCase() !== "DELETE") { toast("Not deleted. Type DELETE to confirm"); return; }
   try { await sb("/rest/v1/rpc/delete_my_account", { method: "POST", body: "{}" }); } catch (e) { toast(friendly(e)); return; }
-  acct = null; acctStore(); setSynced(0); setSync("Saved on this device"); render(); toast("Account deleted. Your data is still on this device");
+  acct = null; acctStore(); setSynced(0); baseSet(null); book = null; bookStore(); setSync("Saved on this device"); render(); toast("Account deleted. Your data is still on this device");
 }
 // Links from sign-up and password-reset emails come back as #access_token=…&type=… (or #error=…).
 function takeAuthHash() {
@@ -2178,8 +2322,8 @@ function bindSettings() {
     }
     importRows(r); V.m = months[months.length - 1]; V.fy = null; location.hash = "month"; toast(`Imported ${r.tx.length} entries`);
   };
-  $("#loadSample").onclick = async () => { if (!S.sample && S.tx.length && !await ask("Show sample data?", `<p style="margin:0">Your ${S.tx.length} entries will be replaced by sample data. Export a backup first if you want to keep them.</p>`, "Replace", true)) return; S = sample(); V.m = today().slice(0, 7); V.fy = null; save([]); render(); };
-  $("#wipe").onclick = async () => { if (!await ask("Erase everything?", `<p style="margin:0">All ${S.tx.length} entries, categories and settings will be deleted from this device${cloud ? " and your account" : ""}. This cannot be undone.</p>`, "Erase", true)) return; const old = new Set(S.tx.map(t => "m-" + mkey(t.d))); S = blank(); save([...old]); render(); onboard(); };
+  $("#loadSample").onclick = async () => { if (book) { toast("This is a shared ledger. Switch to your own ledger first"); return; } if (!S.sample && S.tx.length && !await ask("Show sample data?", `<p style="margin:0">Your ${S.tx.length} entries will be replaced by sample data. Export a backup first if you want to keep them.</p>`, "Replace", true)) return; S = sample(); V.m = today().slice(0, 7); V.fy = null; save([]); render(); };
+  $("#wipe").onclick = async () => { if (book) { toast("This is a shared ledger. Switch to your own ledger first"); return; } if (!await ask("Erase everything?", `<p style="margin:0">All ${S.tx.length} entries, categories and settings will be deleted from this device${cloud ? " and your account" : ""}. This cannot be undone.</p>`, "Erase", true)) return; const old = new Set(S.tx.map(t => "m-" + mkey(t.d))); S = blank(); save([...old]); render(); onboard(); };
 }
 async function download(name, text, type) {
   try { const c = window.claude; const dl = c && c.use ? await Promise.race([c.use("downloads"), new Promise(r => setTimeout(() => r(null), 1500))]) : null;

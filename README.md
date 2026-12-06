@@ -29,6 +29,11 @@ Without signing in, data stays in the browser on that device. In Settings, peopl
 
 Each user has one row in `public.ledgers` holding their whole ledger as JSON. Row Level Security limits every user to their own row. `public.delete_my_account()` lets a signed-in user delete their account; Google Play requires this. In Supabase, under Authentication → URL Configuration, the Site URL is `https://cashlane.zihadchowdhury.com`. The redirect URLs allow both hosted copies. Before real users sign up, set up custom SMTP (for example the Hostinger mailbox), because Supabase's built-in email is for testing only. The free plan pauses after about a week without use.
 
+### Sync and family sharing
+Saves merge entry by entry. Each device keeps the last copy it agreed on with the server. When both sides changed, entries, notes, accounts, bills, loans, goals and favourites are merged one by one, and a save only lands if nobody else saved in between. So two phones adding entries at the same moment both keep theirs.
+
+Family sharing lets an account owner invite people by email to use and edit the owner's ledger. It needs one more piece of database setup: open Supabase → SQL Editor → New query, paste `supabase/family-sharing.sql`, and Run. Until then the Family sharing section stays hidden. Access is matched on a *confirmed* email address, so keep "Confirm email" switched on under Authentication → Sign In / Providers → Email.
+
 ## Files
 | File | Purpose |
 |---|---|
@@ -36,6 +41,7 @@ Each user has one row in `public.ledgers` holding their whole ledger as JSON. Ro
 | `manifest.webmanifest` | App name, icons and colours for installing |
 | `sw.js` | Offline cache. Bump `VERSION` every time you publish changes |
 | `icons/` | App icons, including a maskable icon for Android |
+| `supabase/family-sharing.sql` | Database setup for family sharing. Run once in the Supabase SQL Editor |
 | `privacy.html` | Privacy policy template, required by Google Play. Fill in your email |
 
 ## Run it locally
