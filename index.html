@@ -91,12 +91,12 @@ textarea{min-height:140px;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace}
 .row .a{font:600 17px/1.2 "Space Grotesk",sans-serif;text-align:right}
 .row .b{font-size:13px;color:var(--mute);text-align:right}
 .row .b.low{color:var(--warn);font-weight:600}
-.a.i{color:var(--in)}.a.e{color:var(--out)}.a.big{color:var(--big)}
+.a.i{color:var(--in)}.a.e{color:var(--out)}.a.big{color:var(--big)}.a.t{color:var(--mute)}
 .row.miss{background:var(--miss)}
 .tag{font-size:12px;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px;background:var(--miss);color:var(--ink);border:1px solid var(--warn)}
 .empty{padding:28px 8px;text-align:center;color:var(--mute)}
 .fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:18px;border:0;background:var(--co);color:#fff;font-size:32px;box-shadow:0 6px 18px rgba(18,64,224,.35);z-index:5}
-nav.navb{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:4}
+nav.navb{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:4}
 .navb a{display:grid;place-items:center;min-height:62px;font-size:13px;font-weight:500;color:var(--mute);gap:0}
 .navb a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
 .navb a[aria-current=page]{color:var(--co)}
@@ -186,6 +186,21 @@ tfoot td{font-weight:600;border-top:2px solid var(--ink)}
 .toast.on{display:flex}
 .toast button{background:none;border:0;color:#9db1ff;font-weight:600;min-height:36px}
 .view[hidden]{display:none}
+/* plan page: accounts, bills, loans, goals */
+.plan{display:grid;gap:20px;padding-top:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
+.ilist{display:grid}
+.irow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 4px;min-height:60px;color:var(--ink)}
+.irow:last-child{border-bottom:0}
+button.irow:hover{background:var(--zone)}
+.irow .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:700 16px "Space Grotesk",sans-serif;color:#fff;background:var(--co)}
+.irow .ic.bank{background:#1240e0}.irow .ic.wallet{background:#d6246e}.irow .ic.cash{background:#0a7d43}.irow .ic.card{background:#7a3ff2}.irow .ic.other{background:#5a6072}
+.irow .t1{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irow .t2{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irow .v{font:600 17px/1.2 "Space Grotesk",sans-serif;text-align:right;white-space:nowrap}
+.irow .v small{display:block;font:400 12.5px Inter,sans-serif;color:var(--mute)}
+.irow.tot{border-top:2px solid var(--ink);border-bottom:0;min-height:48px}
+.neg{color:var(--out)}
+.pempty{color:var(--mute);margin:0 0 12px;font-size:15px}
 /* notes */
 .n-y{--nb:light-dark(#fff4c2,#38300f);--nl:light-dark(#efd977,#5e511d)}
 .n-g{--nb:light-dark(#dcf5e5,#112d1d);--nl:light-dark(#9fdcb6,#255a3c)}
@@ -252,7 +267,7 @@ nav.navb{display:none}
   <div class="bar1">
     <a class="brand" id="brand" href="./" aria-label="Cashlane home">Cashlane</a>
     <nav class="tabs-top" aria-label="Sections">
-      <a href="#month" data-v="month">Month</a><a href="#year" data-v="year">Year</a><a href="#notes" data-v="notes">Notes</a><a href="#settings" data-v="settings">Settings</a>
+      <a href="#month" data-v="month">Month</a><a href="#year" data-v="year">Year</a><a href="#plan" data-v="plan">Plan</a><a href="#notes" data-v="notes">Notes</a><a href="#settings" data-v="settings">Settings</a>
     </nav>
     <span class="sync" id="sync">Saved on this device</span>
   </div>
@@ -291,6 +306,7 @@ nav.navb{display:none}
           <div class="ph"><h2>Income by source</h2></div>
           <div id="srcList"></div>
         </div>
+        <div class="panel" id="mAccts" hidden></div>
       </div>
     </div>
   </section>
@@ -304,6 +320,12 @@ nav.navb{display:none}
       </div>
       <div class="panel"><div class="ph"><h2>Month by month</h2></div><div class="scroll"><table id="yTable"></table></div><p class="help swipe">Swipe the table sideways to see every column.</p></div>
       <div class="panel"><div class="ph"><h2>Categories over the year</h2><small id="budNote"></small></div><div class="scroll"><table id="cTable"></table></div><p class="help swipe">Swipe the table sideways to see every column.</p></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-plan" hidden>
+    <div class="plan">
+      <div class="panel" id="pAccts"></div>
     </div>
   </section>
 
@@ -375,6 +397,7 @@ nav.navb{display:none}
 <nav class="navb" aria-label="Sections">
   <a href="#month" data-v="month"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Month</a>
   <a href="#year" data-v="year"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Year</a>
+  <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2M7 6V4h10v2"/></svg>Plan</a>
   <a href="#notes" data-v="notes"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16.5h5"/></svg>Notes</a>
   <a href="#settings" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</a>
 </nav>
@@ -383,7 +406,7 @@ nav.navb{display:none}
 
 <script>
 {
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
@@ -409,7 +432,7 @@ function blank() {
   const t = today();
   return { v: 1, sample: false, updated: 0, seq: 0,
     settings: { cur: "BDT", sym: "৳", group: "intl", opening: 0, openDate: t.slice(0, 8) + "01", large: 2000, low: 1000, yearStart: 1, name: "Cashlane" },
-    exp: DEF_EXP.slice(), inc: DEF_INC.slice(), budgets: {}, tx: [], notes: [] };
+    exp: DEF_EXP.slice(), inc: DEF_INC.slice(), budgets: {}, tx: [], notes: [], accts: [] };
 }
 function sample() {
   const s = blank(); s.sample = true;
@@ -438,8 +461,13 @@ function sample() {
       if (d === 22) add(k, d, "e", "Family & Gifts", 2500, "Sent to parents");
       if (d === 25) add(k, d, "i", "Consultation Fees", 3000, "Weekend session");
       if (d === 27) add(k, d, "e", "Loan / EMI Payment", 8500, "Bike loan EMI");
+      if (d === 2) s.tx.push({ id: uid(), d: k + "-02", k: "t", c: "Transfer", a: 6000, n: "Monthly top-up", ac: "a-bank", to: "a-bkash", o: ++s.seq });
+      if (d === 4) s.tx.push({ id: uid(), d: k + "-04", k: "t", c: "Transfer", a: 4000, n: "ATM", ac: "a-bank", to: "a-cash", o: ++s.seq });
     }
   }
+  s.accts = [{ id: "a-bank", n: "City Bank", t: "bank", open: 10000 }, { id: "a-bkash", n: "bKash", t: "wallet", open: 1500 }, { id: "a-cash", n: "Cash", t: "cash", open: 1000 }];
+  const toBank = /Salary|Freelance|Consultation|Rent|Utility|Savings|Loan|Subscriptions|Shopping/;
+  s.tx.forEach(x => { if (x.k !== "t") x.ac = toBank.test(x.c) ? "a-bank" : x.c === "Mobile Recharge" || rnd() > .5 ? "a-bkash" : "a-cash"; });
   return s;
 }
 function loadLocal() { try { const j = localStorage.getItem(KEY); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
@@ -450,6 +478,7 @@ function fix(s) {
   if (!s.settings.name || s.settings.name === "Money" + " Manager") s.settings.name = "Cashlane";
   s.budgets = s.budgets || {}; s.tx = Array.isArray(s.tx) ? s.tx : []; s.seq = s.seq || s.tx.length;
   s.notes = Array.isArray(s.notes) ? s.notes.filter(n => n && n.id) : [];
+  s.accts = Array.isArray(s.accts) ? s.accts.filter(a => a && a.id) : [];
   return s;
 }
 S = fix(loadLocal() || sample());
@@ -735,6 +764,63 @@ function noteEditor(n) {
   };
 }
 
+
+// ---------- accounts: bank, wallet, cash; entries say which account; transfers move money between them ----------
+const ATYPE = [["bank", "Bank account"], ["wallet", "Mobile wallet"], ["cash", "Cash"], ["card", "Credit card"], ["other", "Other"]];
+const accName = id => { const a = id && S.accts.find(x => x.id === id); return a ? a.n : ""; };
+const tLabel = t => (ATYPE.find(x => x[0] === t) || ATYPE[4])[1];
+function acctRows(clickable) {
+  return S.accts.map(a => { const b = D.ab[a.id] || 0; const tag = clickable ? "button" : "div";
+    return `<${tag} class="irow"${clickable ? ` type="button" data-acc="${esc(a.id)}"` : ""}><span class="ic ${esc(a.t || "other")}" aria-hidden="true">${esc((a.n[0] || "?").toUpperCase())}</span><span><div class="t1">${esc(a.n)}</div><div class="t2">${esc(tLabel(a.t))}</div></span><span class="v num${b < 0 ? " neg" : ""}">${money(b)}</span></${tag}>`; }).join("");
+}
+function renderMonthAccts() {
+  const el = $("#mAccts"); el.hidden = !S.accts.length; if (el.hidden) return;
+  el.innerHTML = `<div class="ph"><h2>Accounts</h2><small>tap to filter</small></div><div class="ilist">${acctRows(true)}</div><div class="acts-row" style="margin-top:8px">${S.accts.length >= 2 ? `<button class="btn" id="mMove">Move money</button>` : ""}<a class="btn" href="#plan" style="display:inline-grid;place-items:center;text-decoration:none">Manage</a></div>`;
+  el.querySelectorAll("[data-acc]").forEach(b => { b.setAttribute("aria-pressed", V.acc === b.dataset.acc); if (V.acc === b.dataset.acc) b.style.background = "var(--zone)"; b.onclick = () => { V.acc = V.acc === b.dataset.acc ? null : b.dataset.acc; render(); }; });
+  if ($("#mMove")) $("#mMove").onclick = () => editor(null, { k: "t" });
+}
+function renderPlan() {
+  $("#hero").innerHTML = `<div><h1 style="font-size:clamp(26px,5vw,40px)">Plan</h1><p class="finding" style="margin-top:10px">Your accounts and what's in each one.</p></div>`;
+  const el = $("#pAccts"); const n = S.accts.length;
+  const total = Object.values(D.ab).reduce((x, y) => x + y, 0);
+  el.innerHTML = `<div class="acct-top" style="margin-bottom:10px"><span class="acct-ic">${PLAN_IC}</span><div><h2>Accounts</h2><p>${n ? `${n} ${n === 1 ? "account" : "accounts"} · balance now` : "Banks, mobile wallets and cash"}</p></div></div>
+    ${n ? `<div class="ilist">${acctRows(true)}${D.loose ? `<div class="irow"><span class="ic other" aria-hidden="true">?</span><span><div class="t1">Not in any account</div><div class="t2">Opening balance and entries with no account</div></span><span class="v num${D.loose < 0 ? " neg" : ""}">${money(D.loose)}</span></div>` : ""}<div class="irow tot"><span></span><span class="t1">Total</span><span class="v num">${money(total + D.loose)}</span></div></div>`
+      : `<p class="pempty">Add your bank accounts, bKash or Nagad, and cash. Then each entry can say which account it came from, and you can see the balance of each one.</p>`}
+    <div class="acts-row" style="margin-top:10px"><button class="btn p" id="pAddAcc">Add account</button>${n >= 2 ? `<button class="btn" id="pMove">Move money</button>` : ""}</div>`;
+  el.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => accEditor(S.accts.find(a => a.id === b.dataset.acc)));
+  $("#pAddAcc").onclick = () => accEditor(null);
+  if ($("#pMove")) $("#pMove").onclick = () => editor(null, { k: "t" });
+}
+const PLAN_IC = `<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2M7 6V4h10v2"/></svg>`;
+function accEditor(a) {
+  const isNew = !a; a = a || { id: "", n: "", t: S.accts.length ? "wallet" : "bank", open: "" };
+  const uses = isNew ? 0 : S.tx.filter(t => t.ac === a.id || t.to === a.id).length;
+  $("#sheet").innerHTML = `<h2>${isNew ? "Add account" : "Edit account"}</h2><form class="form" id="accF" novalidate>
+    <label class="fld">Name<input type="text" id="ac_n" maxlength="40" placeholder="e.g. City Bank, bKash, Cash" value="${esc(a.n)}"></label>
+    <label class="fld">Type<select id="ac_t">${ATYPE.map(([k, l]) => `<option value="${k}"${k === a.t ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+    <label class="fld">Balance on ${esc(fmtDay(S.settings.openDate))}<input type="text" inputmode="decimal" id="ac_o" placeholder="0" value="${a.open === "" ? "" : esc(a.open)}"><span class="help">What was in this account on your start date. For a credit card, enter what you owed as a minus number.</span></label>
+    <p class="err" id="accErr" role="alert"></p>
+    <div class="acts-row">${isNew ? "" : `<button type="button" class="btn d" id="acDel">Delete</button>`}<span class="sp"></span><button type="button" class="btn" id="aN">Cancel</button><button class="btn p">Save</button></div></form>`;
+  open(); matchMedia("(pointer:fine)").matches && setTimeout(() => $("#ac_n").focus(), 50);
+  $("#aN").onclick = close;
+  $("#accF").onsubmit = e => {
+    e.preventDefault(); const n = $("#ac_n").value.trim(), o = evalAmt($("#ac_o").value.replace(/^−/, "-"));
+    if (!n) { $("#accErr").textContent = "Give the account a name."; return $("#ac_n").focus(); }
+    if (S.accts.some(x => x.id !== a.id && x.n.toLowerCase() === n.toLowerCase())) { $("#accErr").textContent = "You already have an account with that name."; return; }
+    if (Number.isNaN(o)) { $("#accErr").textContent = "Enter the balance as a number."; return $("#ac_o").focus(); }
+    const rec = { id: a.id || "a" + uid(), n, t: $("#ac_t").value, open: o || 0 };
+    if (isNew) S.accts.push(rec); else Object.assign(S.accts.find(x => x.id === a.id), rec);
+    save([]); close(); render(); toast(isNew ? "Account added" : "Account updated");
+  };
+  if (!isNew) $("#acDel").onclick = async () => {
+    const tr = S.tx.filter(t => t.k === "t" && (t.ac === a.id || t.to === a.id)).length;
+    if (uses && !await ask("Delete " + a.n + "?", `<p style="margin:0">${uses} ${uses === 1 ? "entry uses" : "entries use"} this account. Income and expenses stay, just without an account.${tr ? ` ${tr} ${tr === 1 ? "transfer" : "transfers"} to or from it will be deleted.` : ""}</p>`, "Delete account", true)) return;
+    const ms = new Set(); S.tx = S.tx.filter(t => { if (t.k === "t" && (t.ac === a.id || t.to === a.id)) { ms.add("m-" + mkey(t.d)); return false; } if (t.ac === a.id) { delete t.ac; ms.add("m-" + mkey(t.d)); } return true; });
+    S.accts = S.accts.filter(x => x.id !== a.id); if (V.acc === a.id) V.acc = null; save([...ms]); close(); render(); toast("Account deleted");
+  };
+}
+const fmtDay = d => { if (!d) return "your start date"; const [y, m, x] = parts(d); return x + " " + MONTHS[m - 1].slice(0, 3) + " " + y; };
+
 // ---------- numbers ----------
 function money(n, sign) {
   const st = S.settings; const neg = n < 0; const v = Math.abs(Math.round(n * 100) / 100);
@@ -755,15 +841,18 @@ function derive() {
   const st = S.settings;
   const sorted = S.tx.slice().sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.o - b.o);
   let run = Number(st.opening) || 0; const bal = new Map(); const mo = {};
+  const ab = {}; S.accts.forEach(x => ab[x.id] = Number(x.open) || 0); const has = id => id && ab[id] != null;
   for (const t of sorted) {
     const k = mkey(t.d);
     if (!mo[k]) mo[k] = { open: run, inc: 0, exp: 0, cats: {}, srcs: {} };
     const a = Number(t.a) || 0;
-    if (t.k === "i") { run += a; mo[k].inc += a; mo[k].srcs[t.c] = (mo[k].srcs[t.c] || 0) + a; }
-    else { run -= a; mo[k].exp += a; mo[k].cats[t.c] = (mo[k].cats[t.c] || 0) + a; }
+    if (t.k === "t") { if (has(t.ac)) ab[t.ac] -= a; if (has(t.to)) ab[t.to] += a; }
+    else if (t.k === "i") { run += a; mo[k].inc += a; mo[k].srcs[t.c] = (mo[k].srcs[t.c] || 0) + a; if (has(t.ac)) ab[t.ac] += a; }
+    else { run -= a; mo[k].exp += a; mo[k].cats[t.c] = (mo[k].cats[t.c] || 0) + a; if (has(t.ac)) ab[t.ac] -= a; }
     bal.set(t.id, run);
   }
-  D = { sorted, bal, mo, end: run };
+  const inAccts = Object.values(ab).reduce((x, y) => x + y, 0);
+  D = { sorted, bal, mo, end: run, ab, loose: Math.round((run - inAccts) * 100) / 100 };
 }
 function monthStats(k) {
   const keys = Object.keys(D.mo).sort();
@@ -774,7 +863,7 @@ function monthStats(k) {
 }
 
 // ---------- view state ----------
-const V = { view: "month", m: today().slice(0, 7), kind: "all", cat: null, q: "", fy: null };
+const V = { view: "month", m: today().slice(0, 7), kind: "all", cat: null, acc: null, q: "", fy: null };
 
 function render() {
   derive();
@@ -783,12 +872,13 @@ function render() {
   $("#banner").innerHTML = S.sample ? `<div class="banner"><p><b>You are looking at sample data.</b> Try adding or editing entries, then start your own ledger or import a backup.</p><button class="btn p" id="startOwn">Start my own</button><button class="btn" id="bImport">Import</button></div>` : "";
   if (S.sample) { $("#startOwn").onclick = onboard; $("#bImport").onclick = () => { location.hash = "settings"; }; }
   document.querySelectorAll("[data-v]").forEach(a => a.setAttribute("aria-current", a.dataset.v === V.view ? "page" : "false"));
-  for (const v of ["month", "year", "notes", "settings"]) $("#v-" + v).hidden = v !== V.view;
+  for (const v of ["month", "year", "plan", "notes", "settings"]) $("#v-" + v).hidden = v !== V.view;
   $("#fab").hidden = V.view === "settings"; $("#fab").setAttribute("aria-label", V.view === "notes" ? "New note" : "Add entry");
   renderPins();
   if (V.view === "month") renderMonth();
   else if (V.view === "year") renderYear();
   else if (V.view === "notes") renderNotes();
+  else if (V.view === "plan") renderPlan();
   else renderSettings();
 }
 
@@ -839,22 +929,26 @@ function renderMonth() {
   document.querySelectorAll("#srcList .cat").forEach(b => b.onclick = () => { V.cat = V.cat === b.dataset.c ? null : b.dataset.c; V.kind = "all"; render(); });
   // list
   document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === V.kind));
-  $("#filt").innerHTML = V.cat ? `<span class="chip">${esc(V.cat)}<button id="clrCat" aria-label="Clear filter">×</button></span>` : "";
+  $("#filt").innerHTML = (V.cat ? `<span class="chip">${esc(V.cat)}<button id="clrCat" aria-label="Clear filter">×</button></span> ` : "") + (V.acc ? `<span class="chip">${esc(accName(V.acc))}<button id="clrAcc" aria-label="Clear account filter">×</button></span>` : "");
   if (V.cat) $("#clrCat").onclick = () => { V.cat = null; render(); };
+  if (V.acc) $("#clrAcc").onclick = () => { V.acc = null; render(); };
+  renderMonthAccts();
   const q = V.q.trim().toLowerCase();
   const all = D.sorted.filter(t => mkey(t.d) === k);
-  const list = all.filter(t => (V.kind === "all" || t.k === V.kind) && (!V.cat || t.c === V.cat) && (!q || (t.n + " " + t.c + " " + (t.a ?? "")).toLowerCase().includes(q))).reverse();
+  const list = all.filter(t => (V.kind === "all" || t.k === V.kind) && (!V.cat || t.c === V.cat) && (!V.acc || t.ac === V.acc || t.to === V.acc) && (!q || (t.n + " " + t.c + " " + (t.a ?? "") + " " + accName(t.ac) + " " + accName(t.to)).toLowerCase().includes(q))).reverse();
   const miss = all.filter(t => t.a == null).length;
   $("#entCount").textContent = all.length + (all.length === 1 ? " entry" : " entries") + (miss ? ` · ${miss} missing an amount` : "");
   const td = today(); let html = "", day = "";
   for (const t of list) {
     if (t.d !== day) {
-      day = t.d; const dd = all.filter(x => x.d === day); const net = dd.reduce((s, x) => s + (x.k === "i" ? 1 : -1) * (Number(x.a) || 0), 0);
+      day = t.d; const dd = all.filter(x => x.d === day); const net = dd.reduce((s, x) => s + (x.k === "t" ? 0 : x.k === "i" ? 1 : -1) * (Number(x.a) || 0), 0);
       const [y, mm, d0] = parts(day); const wd = new Date(y, mm - 1, d0).getDay();
       html += `<div class="day${day === td ? " today" : ""}${wd === 5 || wd === 6 ? " we" : ""}"><span>${day === td ? "Today, " : ""}${dLabel(day)}</span><span class="num">${money(net, true)}</span></div>`;
     }
     const b = D.bal.get(t.id); const isI = t.k === "i"; const big = !isI && t.a >= st.large;
-    html += `<button class="row${t.a == null ? " miss" : ""}" data-id="${t.id}"><span><div class="c">${esc(t.c || "Uncategorised")}${t.a == null ? '<span class="tag">amount missing</span>' : ""}</div><div class="x">${esc(t.n) || (isI ? "Income" : "Expense")}</div></span><span><div class="a num ${isI ? "i" : big ? "big" : "e"}">${t.a == null ? "–" : (isI ? "+" : "−") + money(t.a)}</div><div class="b num${b <= st.low ? " low" : ""}">bal ${money(b)}</div></span></button>`;
+    if (t.k === "t") { html += `<button class="row" data-id="${t.id}"><span><div class="c">Transfer</div><div class="x">${esc(accName(t.ac) || "?")} → ${esc(accName(t.to) || "?")}${t.n ? " · " + esc(t.n) : ""}</div></span><span><div class="a num t">⇄ ${money(t.a || 0)}</div><div class="b num">bal ${money(b)}</div></span></button>`; continue; }
+    const an = accName(t.ac);
+    html += `<button class="row${t.a == null ? " miss" : ""}" data-id="${t.id}"><span><div class="c">${esc(t.c || "Uncategorised")}${t.a == null ? '<span class="tag">amount missing</span>' : ""}</div><div class="x">${esc(t.n) || (isI ? "Income" : "Expense")}${an ? " · " + esc(an) : ""}</div></span><span><div class="a num ${isI ? "i" : big ? "big" : "e"}">${t.a == null ? "–" : (isI ? "+" : "−") + money(t.a)}</div><div class="b num${b <= st.low ? " low" : ""}">bal ${money(b)}</div></span></button>`;
   }
   $("#list").innerHTML = html || `<p class="empty">${all.length ? "No entries match." : "No entries this month."}</p>`;
   document.querySelectorAll("#list .row").forEach(r => r.onclick = () => editor(S.tx.find(t => t.id === r.dataset.id)));
@@ -873,7 +967,7 @@ function drawBal() {
   const k = V.m; const m = monthStats(k); const n = daysIn(k); const t = today();
   const lastDay = k < t.slice(0, 7) ? n : k === t.slice(0, 7) ? Number(t.slice(8)) : 0;
   const pts = [m.open]; let run = m.open;
-  const byDay = {}; for (const x of D.sorted) if (mkey(x.d) === k) { const d = Number(x.d.slice(8)); byDay[d] = (byDay[d] || 0) + (x.k === "i" ? 1 : -1) * (Number(x.a) || 0); }
+  const byDay = {}; for (const x of D.sorted) if (mkey(x.d) === k && x.k !== "t") { const d = Number(x.d.slice(8)); byDay[d] = (byDay[d] || 0) + (x.k === "i" ? 1 : -1) * (Number(x.a) || 0); }
   for (let d = 1; d <= lastDay; d++) { run += byDay[d] || 0; pts.push(run); }
   const low = Number(S.settings.low) || 0;
   let lo = Math.min(0, ...pts), hi = Math.max(...pts, low * 1.2, 1) * 1.15;
@@ -960,33 +1054,44 @@ function drawYear(st) {
 let lastKind = "e";
 function editor(tx, preset) {
   const isNew = !tx;
-  const t = tx ? { ...tx } : { id: uid(), k: preset?.k || lastKind, d: preset?.d || (V.m === today().slice(0, 7) ? today() : V.m + "-01"), c: "", a: null, n: "" };
+  const lastAc = localStorage.getItem("cashlane-lastacc");
+  const t = tx ? { ...tx } : { id: uid(), k: preset?.k || lastKind, d: preset?.d || (V.m === today().slice(0, 7) ? today() : V.m + "-01"), c: "", a: null, n: "", ac: preset?.ac || (S.accts.some(a => a.id === lastAc) ? lastAc : null), to: preset?.to || null };
+  if (t.k === "t" && !tx) { t.ac = preset?.ac || (S.accts[0] && S.accts[0].id); t.to = preset?.to || (S.accts.find(a => a.id !== t.ac) || {}).id; }
   const sh = $("#sheet");
   const draw = () => {
-    const list = t.k === "i" ? S.inc : S.exp;
-    sh.innerHTML = `<h2>${isNew ? "New entry" : "Edit entry"}</h2>
+    const list = t.k === "i" ? S.inc : S.exp; const isT = t.k === "t";
+    const chips = (id, sel, none) => `<div class="cats" id="${id}">${none ? `<button type="button" aria-pressed="${!sel}" data-a="">${none}</button>` : ""}${S.accts.map(a => `<button type="button" aria-pressed="${sel === a.id}" data-a="${esc(a.id)}">${esc(a.n)}</button>`).join("")}</div>`;
+    const lab = x => `<div style="font-size:14px;font-weight:500;margin-bottom:6px">${x}</div>`;
+    sh.innerHTML = `<h2>${isNew ? (isT ? "Move money" : "New entry") : (isT ? "Edit transfer" : "Edit entry")}</h2>
     <form class="form" id="edF">
-      <div class="seg" role="group" aria-label="Type" style="width:100%"><button type="button" data-k="e" aria-pressed="${t.k === "e"}" style="flex:1">Expense</button><button type="button" data-k="i" aria-pressed="${t.k === "i"}" style="flex:1">Income</button></div>
+      <div class="seg" role="group" aria-label="Type" style="width:100%"><button type="button" data-k="e" aria-pressed="${t.k === "e"}" style="flex:1">Expense</button><button type="button" data-k="i" aria-pressed="${t.k === "i"}" style="flex:1">Income</button>${S.accts.length >= 2 || isT ? `<button type="button" data-k="t" aria-pressed="${isT}" style="flex:1">Transfer</button>` : ""}</div>
       <label>Amount<input class="amt" id="edA" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${t.a ?? ""}"><span class="eq" id="edEq">You can type sums, like 40+60+120</span></label>
-      <div><div style="font-size:14px;font-weight:500;margin-bottom:6px">${t.k === "i" ? "Source" : "Category"}</div><div class="cats" id="edC">${list.map(c => `<button type="button" aria-pressed="${t.c === c}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div></div>
-      <div class="two"><label>Date<input type="date" id="edD" value="${t.d}" required></label><label>Note<input type="text" id="edN" value="${esc(t.n)}" placeholder="${t.k === "i" ? "From whom, what for" : "What was it"}" maxlength="140"></label></div>
+      ${isT ? `<div>${lab("From")}${chips("edFrom", t.ac)}</div><div>${lab("To")}${chips("edTo", t.to)}</div>` : `<div>${lab(t.k === "i" ? "Source" : "Category")}<div class="cats" id="edC">${list.map(c => `<button type="button" aria-pressed="${t.c === c}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div></div>${S.accts.length ? `<div>${lab(t.k === "i" ? "Paid into" : "Paid from")}${chips("edAc", t.ac, "No account")}</div>` : ""}`}
+      <div class="two"><label>Date<input type="date" id="edD" value="${t.d}" required></label><label>Note<input type="text" id="edN" value="${esc(t.n)}" placeholder="${isT ? "Optional" : t.k === "i" ? "From whom, what for" : "What was it"}" maxlength="140"></label></div>
       <div class="acts-row">${isNew ? "" : '<button type="button" class="btn d" id="edDel">Delete</button>'}<span class="sp"></span><button type="button" class="btn" id="edX">Cancel</button>${isNew ? '<button type="button" class="btn" id="edMore">Save, add another</button>' : ""}<button class="btn p">Save</button></div>
     </form>`;
     const A = $("#edA"), EQ = $("#edEq");
     const upd = () => { const v = evalAmt(A.value); t.raw = A.value; if (v === null) { EQ.textContent = "You can type sums, like 40+60+120"; EQ.className = "eq"; } else if (Number.isNaN(v) || v < 0) { EQ.textContent = "Not a valid amount"; EQ.className = "eq err"; } else { EQ.textContent = /[+\-*/]/.test(A.value.replace(/^=/, "").replace(/^-/, "")) ? "= " + money(v) : money(v); EQ.className = "eq"; } };
     A.oninput = upd; if (t.raw != null) A.value = t.raw; upd();
-    sh.querySelectorAll(".seg button").forEach(b => b.onclick = () => { if (t.k !== b.dataset.k) { t.k = b.dataset.k; t.c = ""; snap(); draw(); } });
+    sh.querySelectorAll(".seg button").forEach(b => b.onclick = () => { if (t.k !== b.dataset.k) { const was = t.k; t.k = b.dataset.k; t.c = ""; if (t.k === "t") { t.ac = t.ac || (S.accts[0] && S.accts[0].id); t.to = (S.accts.find(a => a.id !== t.ac) || {}).id; } else if (was === "t") t.to = null; snap(); draw(); } });
     sh.querySelectorAll("#edC button").forEach(b => b.onclick = () => { t.c = b.dataset.c; sh.querySelectorAll("#edC button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+    const pick = (id, key) => sh.querySelectorAll("#" + id + " button").forEach(b => b.onclick = () => { t[key] = b.dataset.a || null; sh.querySelectorAll("#" + id + " button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+    pick("edAc", "ac"); pick("edFrom", "ac"); pick("edTo", "to");
     const snap = () => { t.d = $("#edD").value || t.d; t.n = $("#edN").value; t.raw = A.value; };
     const commit = more => {
       snap(); const v = evalAmt(A.value);
       if (Number.isNaN(v) || (v != null && v < 0)) { A.focus(); return; }
       if (v == null && !t.n.trim()) { EQ.textContent = "Enter an amount"; EQ.className = "eq err"; A.focus(); return; }
-      if (!t.c) { const c = $("#edC"); c.style.outline = "2px solid var(--out)"; c.style.borderRadius = "10px"; return; }
+      const flag = id => { const c = $("#" + id); c.style.outline = "2px solid var(--out)"; c.style.borderRadius = "10px"; };
+      if (t.k === "t") { if (!v) { EQ.textContent = "Enter an amount"; EQ.className = "eq err"; A.focus(); return; } if (!t.ac) return flag("edFrom"); if (!t.to || t.to === t.ac) return flag("edTo"); t.c = "Transfer"; }
+      else if (!t.c) return flag("edC");
       const rec = { id: t.id, d: t.d, k: t.k, c: t.c, a: v, n: t.n.trim(), o: tx ? tx.o : ++S.seq };
+      if (t.ac) rec.ac = t.ac; if (t.k === "t") rec.to = t.to;
+      if (tx) { delete tx.ac; delete tx.to; }
+      if (t.ac && t.k !== "t") try { localStorage.setItem("cashlane-lastacc", t.ac); } catch (e) {}
       const months = [mkey(rec.d)];
       if (tx) { months.push(mkey(tx.d)); Object.assign(tx, rec); } else S.tx.push(rec);
-      lastKind = rec.k; V.m = mkey(rec.d); save(months.map(m => "m-" + m));
+      if (rec.k !== "t") lastKind = rec.k; V.m = mkey(rec.d); save(months.map(m => "m-" + m));
       if (more) { close(); render(); editor(null, { k: rec.k, d: rec.d }); toast("Saved"); } else { close(); render(); }
     };
     $("#edF").onsubmit = e => { e.preventDefault(); commit(false); };
@@ -1094,7 +1199,7 @@ function bindSettings() {
   $("#expJson").onclick = () => { const { updated, sample: sm, ...rest } = S; download("cashlane-backup-" + today() + ".json", JSON.stringify({ app: "cashlane", ...rest, exported: new Date().toISOString() }, null, 1), "application/json"); };
   $("#expCsv").onclick = () => {
     const q = v => /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
-    const rows = [["Date", "Type", "Category", "Amount", "Note", "Balance"]].concat(D.sorted.map(t => [t.d, t.k === "i" ? "Income" : "Expense", t.c, t.a ?? "", t.n, D.bal.get(t.id)]));
+    const rows = [["Date", "Type", "Category", "Amount", "Note", "Balance", "Account", "To account"]].concat(D.sorted.map(t => [t.d, t.k === "t" ? "Transfer" : t.k === "i" ? "Income" : "Expense", t.c, t.a ?? "", t.n, D.bal.get(t.id), accName(t.ac), accName(t.to)]));
     download("cashlane-" + today() + ".csv", rows.map(r => r.map(x => q(String(x))).join(",")).join("\n"), "text/csv");
   };
   $("#impFile").onchange = async e => {
@@ -1135,7 +1240,7 @@ function bindSettings() {
       const c = CUR.find(x => x[0] === st.cur) || CUR.find(x => x[0] === S.settings.cur) || CUR[0]; n.settings.cur = c[0]; n.settings.sym = c[1]; n.settings.group = S.settings.group;
       n.settings.opening = st.opening || 0; n.settings.openDate = st.openDate || months[0] + "-01"; n.settings.yearStart = Number(n.settings.openDate.slice(5, 7));
       if (st.large != null) n.settings.large = st.large; if (st.low != null) n.settings.low = st.low;
-      n.notes = S.sample ? [] : S.notes;
+      n.notes = S.sample ? [] : S.notes; n.accts = S.sample ? [] : S.accts;
       if (st.exp && st.exp.length) n.exp = st.exp; if (st.inc && st.inc.length) n.inc = st.inc; if (st.budgets) n.budgets = st.budgets;
       S = n; save(old);
     }
@@ -1181,7 +1286,7 @@ function rowsToTx(sheets) {
       if (di >= 0 && !parseDate(str(row[di]))) { mode = low.includes("type") && low.includes("amount") ? "app" : "pos"; at = di; continue; }
       if (!mode) continue;
       const c = row.slice(at).map(str); const d = parseDate(c[0]); if (!d) continue;
-      if (mode === "app") { const k = /^inc/i.test(c[1]) ? "i" : "e"; const a = cellNum(row[at + 3]); if (a == null && !c[4]) continue; if (a == null) missing++; tx.push({ d, k, c: c[2] || (k === "i" ? "Other" : "Others"), a, n: c[4] || "" }); continue; }
+      if (mode === "app") { if (/^trans/i.test(c[1])) continue; const k = /^inc/i.test(c[1]) ? "i" : "e"; const a = cellNum(row[at + 3]); if (a == null && !c[4]) continue; if (a == null) missing++; tx.push({ d, k, c: c[2] || (k === "i" ? "Other" : "Others"), a, n: c[4] || "" }); continue; }
       const [, iN, iS, , eN, eC] = c; const ia = cellNum(row[at + 3]), ea = cellNum(row[at + 6]);
       if (ia) tx.push({ d, k: "i", c: iS || "Other", a: ia, n: iN || "" });
       if (ea || (eN && (eC || ea === null))) { if (ea == null) missing++; tx.push({ d, k: "e", c: eC || "Others", a: ea, n: eN || "" }); }
@@ -1269,12 +1374,12 @@ function importRows(r) {
 }
 
 // ---------- routing & boot ----------
-function route() { const h = location.hash.slice(1); V.view = ["month", "year", "notes", "settings"].includes(h) ? h : "month"; if (V.view === "year") V.fy = V.fy || null; render(); scrollTo(0, 0); }
+function route() { const h = location.hash.slice(1); V.view = ["month", "year", "plan", "notes", "settings"].includes(h) ? h : "month"; if (V.view === "year") V.fy = V.fy || null; render(); scrollTo(0, 0); }
 addEventListener("hashchange", () => { const q = takeAuthHash(); if (q) { acctBoot(q); } route(); });
 document.querySelectorAll(".seg button[data-k]").forEach(b => { if (!b.closest("#sheet")) b.onclick = () => { V.kind = b.dataset.k; render(); }; });
 $("#q").oninput = e => { V.q = e.target.value; renderMonth(); };
 $("#fab").onclick = () => V.view === "notes" ? noteEditor(null) : editor(null);
-$("#brand").onclick = e => { e.preventDefault(); close(); V.m = today().slice(0, 7); V.cat = null; V.q = ""; V.kind = "all"; $("#q").value = ""; if (location.hash) history.pushState(null, "", location.pathname + location.search); route(); };
+$("#brand").onclick = e => { e.preventDefault(); close(); V.m = today().slice(0, 7); V.cat = null; V.acc = null; V.q = ""; V.kind = "all"; $("#q").value = ""; if (location.hash) history.pushState(null, "", location.pathname + location.search); route(); };
 const roB = new ResizeObserver(() => V.view === "month" && drawBal()); roB.observe($("#balFig"));
 const roY = new ResizeObserver(() => V.view === "year" && V.fy && renderYear()); roY.observe($("#yFig"));
 bindSettings();
