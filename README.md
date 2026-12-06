@@ -24,6 +24,11 @@ Two copies are served from this repository's `main` branch. Both update automati
 The Android package (`com.zihadc.cashlane`) points at the GitHub Pages address. `assetlinks.json` is served from https://zihad-c.github.io/.well-known/ (repository `zihad-c.github.io`) and is also included here for the subdomain.
 Data is stored per address in the browser, so each copy keeps its own entries. Move them between copies with Export backup and Import backup.
 
+## Accounts and sync (optional)
+Without signing in, data stays in the browser on that device. In Settings, people can create an account to keep their data in sync across devices. Sign-in, password resets and storage use the Supabase project `cpvhmwjfeybcyauaxkds` (region Singapore). The project URL and the *publishable* key are in `index.html` (`const SB`). They are public by design. Never put the secret key in this repository.
+
+Each user has one row in `public.ledgers` holding their whole ledger as JSON. Row Level Security limits every user to their own row. `public.delete_my_account()` lets a signed-in user delete their account; Google Play requires this. In Supabase, under Authentication → URL Configuration, the Site URL is `https://cashlane.zihadchowdhury.com`. The redirect URLs allow both hosted copies. Before real users sign up, set up custom SMTP (for example the Hostinger mailbox), because Supabase's built-in email is for testing only. The free plan pauses after about a week without use.
+
 ## Files
 | File | Purpose |
 |---|---|
@@ -59,7 +64,7 @@ A fully native wrapper is also possible: `npx cap init` with Capacitor, then `np
 - Colours: the `:root` variables at the top of `index.html` (`--strip`, `--co`). Also update `theme_color` in the manifest.
 - Default categories: `DEF_EXP` and `DEF_INC` near the top of the script.
 - Icon: replace `icons/icon.svg` and regenerate the PNGs (192 and 512, plus a maskable 512 with about 10% padding).
-- Each install keeps its own data on its own device. Clients' data never reaches you.
+- Each install keeps its own data on its own device unless the user signs in. For a client's own copy, create a separate Supabase project and change `const SB` in `index.html`.
 
 ## Your own data
 Your Oct–Dec 2026 entries from the Google Sheet (231 entries, totals checked against the sheet) are in a separate backup file, `cashlane-backup-oct-dec-2026.json`, outside this folder. Load it with **Settings → Import backup**. Keep that file out of anything you distribute.

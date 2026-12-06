@@ -105,6 +105,8 @@ nav.navb{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-colum
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
 .btn.p{background:var(--co);border-color:var(--co);color:#fff}
 .btn.d{color:var(--out)}
+.lnk{background:none;border:0;padding:6px 0;font:inherit;font-size:14px;color:var(--co);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.err{color:var(--out);font-size:14px;margin:0;min-height:1em}
 .btn.sm{min-height:36px;padding:0 10px;font-weight:500}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -218,8 +220,9 @@ nav.navb{display:none}
 
   <section class="view" id="v-settings" hidden>
     <div class="cols" style="display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start">
+      <div class="panel" id="acctPanel" hidden></div>
       <div class="panel">
-        <h2>Account</h2>
+        <h2>Preferences</h2>
         <form class="form" id="setForm">
           <div class="two">
             <label>Currency<select id="sCur"></select></label>
@@ -266,7 +269,7 @@ nav.navb{display:none}
         <div class="acts-row"><button class="btn" id="loadSample">Show sample data</button><button class="btn d" id="wipe">Erase everything</button></div>
       </div>
     </div>
-    <p class="help" style="text-align:center;margin-top:24px">Cashlane · version <span id="ver"></span> · Your data never leaves your device unless you export it.</p>
+    <p class="help" style="text-align:center;margin-top:24px">Cashlane · version <span id="ver"></span> · <span id="dataNote">Your data never leaves your device unless you export it.</span> · <a href="privacy.html" style="color:inherit">Privacy</a></p>
   </section>
 </main>
 
@@ -281,7 +284,7 @@ nav.navb{display:none}
 
 <script>
 {
-const VERSION = "1.1.1";
+const VERSION = "1.2.0";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
@@ -352,11 +355,12 @@ S = fix(loadLocal() || sample());
 
 // ---------- persistence: device + Claude account when available ----------
 let cloud = null; const dirty = new Set(); let flushT = 0; const chains = {};
-function setSync(t) { $("#sync").textContent = t; }
+function setSync(t) { $("#sync").textContent = t; if (/^Synced/.test(t) && typeof V !== "undefined" && V.view === "settings" && typeof renderAcct === "function") renderAcct(); }
 function save(months) {
   S.updated = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { setSync("Could not save. Export a backup"); }
   if (cloud && !S.sample) { (months || []).forEach(m => dirty.add(m)); dirty.add("meta"); clearTimeout(flushT); flushT = setTimeout(flush, 700); }
+  if (acct && !S.sample) { clearTimeout(acctT); setSync("Saving…"); acctT = setTimeout(acctPush, 1200); }
 }
 function body(id) {
   if (id === "meta") { const { tx, ...rest } = S; return { ...rest, months: [...new Set(S.tx.map(t => mkey(t.d)))] }; }
@@ -395,6 +399,168 @@ async function cloudInit() {
     $("#storeNote").textContent = "Entries are saved to your account and on this device. Export a backup now and then.";
   } catch (e) { setSync("Saved on this device"); }
 }
+
+
+// ---------- Cashlane account (Supabase): optional sign-in that keeps the whole ledger in one row per user ----------
+const SB = { url: "https://cpvhmwjfeybcyauaxkds.supabase.co", key: "sb_publishable_B6EsJtYVpYc1OrRa38dfhw_aomxo92_" };
+const AKEY = "cashlane-auth", SKEY = "cashlane-synced";
+let acct = null, acctT = 0, acctChain = Promise.resolve(), refreshing = null, lastPull = 0;
+try { acct = JSON.parse(localStorage.getItem(AKEY)); if (!acct || !acct.refresh_token) acct = null; } catch (e) { acct = null; }
+const acctOn = () => !window.claude;
+function acctStore() { try { acct ? localStorage.setItem(AKEY, JSON.stringify(acct)) : localStorage.removeItem(AKEY); } catch (e) {} }
+function acctSet(j, user) { acct = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000, user: { id: (user || j.user).id, email: (user || j.user).email } }; acctStore(); }
+function friendly(e) {
+  if (e instanceof TypeError || !navigator.onLine) return "Can't reach the server. Check your internet connection.";
+  const m = String(e && e.message || "");
+  if (/invalid login credentials/i.test(m)) return "Wrong email or password.";
+  if (/email not confirmed/i.test(m)) return "Please confirm your email first. Open the link we sent you, then sign in.";
+  if (e.status === 429 || /rate limit/i.test(m)) return "Too many tries. Wait a few minutes and try again.";
+  if (/same.*password|different from the old/i.test(m)) return "Choose a password you haven't used here before.";
+  return m || "Something went wrong. Please try again.";
+}
+async function sb(path, opt = {}, auth = true) {
+  const h = { apikey: SB.key, "Content-Type": "application/json", ...(opt.headers || {}) };
+  if (auth) { await acctFresh(); if (!acct) { const e = new Error("Signed out"); e.status = 401; throw e; } h.Authorization = "Bearer " + acct.access_token; }
+  const r = await fetch(SB.url + path, { ...opt, headers: h, cache: "no-store" });
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+  if (!r.ok) { const e = new Error((j && (j.msg || j.message || j.error_description || j.error)) || "Request failed (" + r.status + ")"); e.status = r.status; e.code = j && (j.error_code || j.code); throw e; }
+  return j;
+}
+async function acctFresh() {
+  if (!acct) return;
+  try { const o = JSON.parse(localStorage.getItem(AKEY)); if (o && o.user && o.user.id === acct.user.id && o.expires_at > acct.expires_at) acct = o; } catch (e) {}
+  if (acct.expires_at - Date.now() > 60000) return;
+  refreshing = refreshing || sb("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: acct.refresh_token }) }, false)
+    .then(j => acctSet(j)).catch(e => { if (e.status === 400 || e.status === 401 || e.status === 403) acctGone(); else throw e; }).finally(() => { refreshing = null; });
+  return refreshing;
+}
+function acctGone() { acct = null; acctStore(); setSync("Signed out. Sign in to sync again"); if (V.view === "settings") renderAcct(); }
+const synced = () => Number(localStorage.getItem(SKEY)) || 0;
+const setSynced = v => { try { localStorage.setItem(SKEY, String(v || 0)); } catch (e) {} };
+async function pullRemote() { const rows = await sb("/rest/v1/ledgers?select=data,updated_at&user_id=eq." + acct.user.id); return rows && rows[0] ? rows[0].data : null; }
+async function pushRemote() {
+  if (!acct || S.sample) return; const snap = JSON.parse(JSON.stringify(S)); delete snap.sample;
+  await sb("/rest/v1/ledgers?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: acct.user.id, data: snap, updated_at: new Date(snap.updated || Date.now()).toISOString() }) });
+  setSynced(snap.updated);
+}
+function syncFail(e) { setSync(e instanceof TypeError || !navigator.onLine ? "Offline · saved on this device" : e.status === 401 ? "Signed out" : "Not synced · saved on this device"); }
+function acctPush() { acctChain = acctChain.then(pushRemote).then(() => acct && setSync("Synced to your account")).catch(syncFail); return acctChain; }
+function adopt(remote) { S = fix(JSON.parse(JSON.stringify({ ...remote, sample: false }))); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} setSynced(S.updated); V.fy = null; render(); }
+async function acctSync() {
+  if (!acct) return; lastPull = Date.now(); setSync("Syncing…");
+  try {
+    await acctChain; const remote = await pullRemote(); if (!acct) return;
+    const ru = (remote && remote.updated) || 0, lu = S.sample ? 0 : (S.updated || 0);
+    if (remote && (ru > lu || S.sample)) adopt(remote);
+    else if (!S.sample && lu > ru) await pushRemote();
+    setSync(S.sample ? "Signed in · sample data" : "Synced to your account");
+  } catch (e) { syncFail(e); }
+}
+// After a fresh sign-in: decide whose data wins when both this device and the account have entries.
+async function acctAfterSignIn() {
+  setSync("Syncing…"); let remote;
+  try { remote = await pullRemote(); } catch (e) { syncFail(e); return; }
+  const mine = !S.sample && S.tx.length;
+  if (remote && mine && remote.updated !== S.updated) {
+    const n = (remote.tx || []).length, when = remote.updated ? new Date(remote.updated).toLocaleString() : "unknown";
+    const f = await ask("Which data should we keep?", `<p style="margin:0">Your account already has <b>${n} entries</b> (last changed ${esc(when)}). This device has <b>${S.tx.length} ${S.tx.length === 1 ? "entry" : "entries"}</b>.</p>
+      <label>Keep<select id="f_keep"><option value="remote">The account's ${n} entries (this device's copy is replaced)</option><option value="local">This device's ${S.tx.length} ${S.tx.length === 1 ? "entry" : "entries"} (the account's copy is replaced)</option></select></label>
+      <span class="help">Not sure? Choose the account, then use Export backup on another device first next time.</span>`, "Continue");
+    if (f && f.keep === "local") { S.updated = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} await acctPush(); render(); return; }
+    adopt(remote); setSync("Synced to your account"); return;
+  }
+  if (remote && (!mine || remote.updated === S.updated)) { adopt(remote); setSync("Synced to your account"); return; }
+  if (!remote && mine) { await acctPush(); return; }
+  setSync(S.sample ? "Signed in · sample data" : "Synced to your account");
+}
+function authSheet(mode, msg) {
+  const T = { in: "Sign in", up: "Create your account", reset: "Reset your password", newpw: "Choose a new password" }[mode];
+  const email = mode !== "newpw" ? `<label>Email<input type="email" id="f_email" autocomplete="username" inputmode="email" required></label>` : "";
+  const pw = mode === "in" ? `<label>Password<input type="password" id="f_pw" autocomplete="current-password" required></label>`
+    : mode === "up" || mode === "newpw" ? `<label>${mode === "up" ? "Password" : "New password"}<input type="password" id="f_pw" autocomplete="new-password" minlength="8" required><span class="help">At least 8 characters</span></label><label>Type it again<input type="password" id="f_pw2" autocomplete="new-password" required></label>` : "";
+  const lead = { in: "Sign in to see your data on any device.", up: "Your entries, categories and budgets will be saved to your account and kept in sync on every device you sign in on.", reset: "Enter your account email. We'll send you a link to choose a new password.", newpw: "" }[mode];
+  const links = mode === "in" ? `<div class="acts-row" style="justify-content:space-between"><button type="button" class="lnk" id="goReset">Forgot password?</button><button type="button" class="lnk" id="goUp">Create an account</button></div>`
+    : mode === "up" ? `<p class="help" style="margin:0">By creating an account you agree to the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>. Already have one? <button type="button" class="lnk" id="goIn">Sign in</button></p>`
+    : mode === "reset" ? `<button type="button" class="lnk" id="goIn">Back to sign in</button>` : "";
+  $("#sheet").innerHTML = `<h2>${T}</h2><form class="form" id="authF" novalidate>${lead ? `<p class="help" style="font-size:14px;margin:0">${lead}</p>` : ""}${email}${pw}<p class="err" id="authErr" role="alert">${msg ? esc(msg) : ""}</p>${links}<div class="acts-row"><span class="sp"></span><button type="button" class="btn" id="aN">Cancel</button><button class="btn p" id="aY">${{ in: "Sign in", up: "Create account", reset: "Send link", newpw: "Save password" }[mode]}</button></div></form>`;
+  open(); const first = $("#sheet").querySelector("input"); first && setTimeout(() => first.focus(), 50);
+  $("#aN").onclick = close; const go = (id, m) => { const b = $("#" + id); if (b) b.onclick = () => { const em = $("#f_email") && $("#f_email").value; authSheet(m); if (em && $("#f_email")) $("#f_email").value = em; }; };
+  go("goReset", "reset"); go("goUp", "up"); go("goIn", "in");
+  $("#authF").onsubmit = async ev => {
+    ev.preventDefault(); const err = $("#authErr"), btn = $("#aY"); err.textContent = "";
+    const em = $("#f_email") ? $("#f_email").value.trim() : "", p1 = $("#f_pw") ? $("#f_pw").value : "", p2 = $("#f_pw2") ? $("#f_pw2").value : "";
+    if ($("#f_email") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { err.textContent = "Enter a valid email address."; return; }
+    if ((mode === "up" || mode === "newpw") && p1.length < 8) { err.textContent = "Use at least 8 characters."; return; }
+    if ((mode === "up" || mode === "newpw") && p1 !== p2) { err.textContent = "The two passwords don't match."; return; }
+    if (mode === "in" && !p1) { err.textContent = "Enter your password."; return; }
+    const back = location.origin + location.pathname;
+    btn.disabled = true; const old = btn.textContent; btn.textContent = "Please wait…";
+    try {
+      if (mode === "in") { const j = await sb("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email: em, password: p1 }) }, false); acctSet(j); close(); toast("Signed in as " + acct.user.email); renderAcct(); await acctAfterSignIn(); }
+      else if (mode === "up") { const j = await sb("/auth/v1/signup?redirect_to=" + encodeURIComponent(back), { method: "POST", body: JSON.stringify({ email: em, password: p1 }) }, false);
+        if (j && j.access_token) { acctSet(j); close(); toast("Account created"); renderAcct(); await acctAfterSignIn(); }
+        else { $("#sheet").innerHTML = `<h2>Check your email</h2><div class="form"><p style="margin:0">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish creating your account. Then you're signed in.</p><p class="help" style="margin:0">No email after a few minutes? Check spam, or try signing in: if you already have an account, use Forgot password.</p><div class="acts-row"><span class="sp"></span><button class="btn p" id="aN">OK</button></div></div>`; $("#aN").onclick = close; } }
+      else if (mode === "reset") { await sb("/auth/v1/recover?redirect_to=" + encodeURIComponent(back), { method: "POST", body: JSON.stringify({ email: em }) }, false);
+        $("#sheet").innerHTML = `<h2>Check your email</h2><div class="form"><p style="margin:0">If <b>${esc(em)}</b> has a Cashlane account, a link to choose a new password is on its way. Open it on this device.</p><div class="acts-row"><span class="sp"></span><button class="btn p" id="aN">OK</button></div></div>`; $("#aN").onclick = close; }
+      else if (mode === "newpw") { await sb("/auth/v1/user", { method: "PUT", body: JSON.stringify({ password: p1 }) }); close(); toast("Password changed"); }
+    } catch (e) { err.textContent = friendly(e); btn.disabled = false; btn.textContent = old; }
+  };
+}
+function renderAcct() {
+  const el = $("#acctPanel"); if (!el) return; el.hidden = !acctOn(); if (el.hidden) return;
+  if (!acct) {
+    el.innerHTML = `<h2>Sign in &amp; sync</h2><p class="help" style="font-size:14px;margin:0 0 12px">Optional. With an account, your data is saved online and you see the same entries on your phone and computer. Without one, everything stays on this device.</p><div class="acts-row"><button class="btn p" id="aIn">Sign in</button><button class="btn" id="aUp">Create account</button></div>`;
+    $("#aIn").onclick = () => authSheet("in"); $("#aUp").onclick = () => authSheet("up");
+    $("#dataNote").textContent = "Your data never leaves your device unless you export it or sign in.";
+  } else {
+    const ls = synced();
+    el.innerHTML = `<h2>Your account</h2><p style="margin:0 0 4px">Signed in as <b>${esc(acct.user.email)}</b></p><p class="help" style="font-size:14px;margin:0 0 12px">Changes are saved to your account automatically.${ls ? " Last synced " + esc(new Date(ls).toLocaleString()) + "." : ""}</p>
+      <div class="acts-row"><button class="btn" id="aSync">Sync now</button><button class="btn" id="aPw">Change password</button><button class="btn" id="aOut">Sign out</button></div>
+      <div class="acts-row" style="margin-top:6px"><button class="btn d" id="aDel">Delete account</button></div>`;
+    $("#aSync").onclick = async () => { await acctSync(); renderAcct(); toast($("#sync").textContent); };
+    $("#aPw").onclick = () => authSheet("newpw");
+    $("#aOut").onclick = signOut; $("#aDel").onclick = deleteAcct;
+    $("#dataNote").textContent = "Your data is saved on this device and in your Cashlane account.";
+  }
+}
+async function signOut() {
+  const ok = await ask("Sign out?", `<p style="margin:0">Your data stays safe in your account. It will be removed from this device, so the next person using it can't see it. Sign in again any time to get it back.</p>`, "Sign out");
+  if (!ok) return; setSync("Signing out…");
+  try { clearTimeout(acctT); if (!S.sample && (S.updated || 0) > synced()) await pushRemote(); } catch (e) {
+    if (!await ask("Some changes aren't synced yet", `<p style="margin:0">${esc(friendly(e))} If you sign out now, changes made since the last sync are lost. Export a backup first if you want to keep them.</p>`, "Sign out anyway", true)) { syncFail(e); return; } }
+  try { await sb("/auth/v1/logout", { method: "POST" }); } catch (e) {}
+  acct = null; acctStore(); setSynced(0); S = blank(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  V.m = today().slice(0, 7); V.fy = null; setSync("Saved on this device"); render(); toast("Signed out");
+}
+async function deleteAcct() {
+  const f = await ask("Delete your account?", `<p style="margin:0">Your account <b>${esc(acct.user.email)}</b> and all the data saved in it will be permanently deleted. The copy on this device stays, so you can keep using Cashlane without an account.</p><label>Type DELETE to confirm<input type="text" id="f_conf" autocomplete="off"></label>`, "Delete account", true);
+  if (!f) return; if (String(f.conf).trim().toUpperCase() !== "DELETE") { toast("Not deleted. Type DELETE to confirm"); return; }
+  try { await sb("/rest/v1/rpc/delete_my_account", { method: "POST", body: "{}" }); } catch (e) { toast(friendly(e)); return; }
+  acct = null; acctStore(); setSynced(0); setSync("Saved on this device"); render(); toast("Account deleted. Your data is still on this device");
+}
+// Links from sign-up and password-reset emails come back as #access_token=…&type=… (or #error=…).
+function takeAuthHash() {
+  const h = location.hash.slice(1); if (!acctOn() || !/(^|&)(access_token|error)=/.test(h)) return null;
+  history.replaceState(null, "", location.pathname + location.search); return new URLSearchParams(h);
+}
+async function acctBoot(q) {
+  if (!acctOn()) return;
+  if (q) {
+    if (q.get("error")) { toast((q.get("error_description") || "That link didn't work").replace(/\+/g, " ") + ". Try again."); }
+    else {
+      try {
+        const tok = { access_token: q.get("access_token"), refresh_token: q.get("refresh_token"), expires_in: q.get("expires_in") };
+        const u = await fetch(SB.url + "/auth/v1/user", { headers: { apikey: SB.key, Authorization: "Bearer " + tok.access_token } }).then(r => r.ok ? r.json() : Promise.reject(new Error("That link has expired. Please try again.")));
+        acctSet(tok, u); renderAcct();
+        if (q.get("type") === "recovery") { authSheet("newpw"); acctSync(); return; }
+        toast("Signed in as " + u.email); await acctAfterSignIn(); return;
+      } catch (e) { toast(friendly(e)); }
+    }
+  }
+  if (acct) acctSync();
+}
+addEventListener("online", () => { if (acct && (S.updated || 0) > synced()) acctPush(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && acct && Date.now() - lastPull > 30000) acctSync(); });
 
 // ---------- numbers ----------
 function money(n, sign) {
@@ -692,7 +858,7 @@ async function onboard() {
 function renderSettings() {
   const st = S.settings;
   $("#hero").innerHTML = `<div><h1 style="font-size:clamp(26px,5vw,40px)">Settings</h1><p class="finding" style="margin-top:10px">${S.tx.length} entries · ${S.exp.length} categories · ${S.inc.length} income sources</p></div>`;
-  $("#ver").textContent = VERSION;
+  $("#ver").textContent = VERSION; renderAcct();
   const cs = CUR.some(c => c[0] === st.cur) ? CUR : [[st.cur, st.sym], ...CUR];
   $("#sCur").innerHTML = cs.map(([c, s]) => `<option value="${esc(c)}"${c === st.cur ? " selected" : ""}>${esc(c)} (${esc(s)})</option>`).join("");
   $("#sSym").value = st.sym; $("#sGroup").value = st.group; $("#sOpen").value = st.opening; $("#sOpenDate").value = st.openDate;
@@ -925,7 +1091,7 @@ function importRows(r) {
 
 // ---------- routing & boot ----------
 function route() { const h = location.hash.slice(1); V.view = ["month", "year", "settings"].includes(h) ? h : "month"; if (V.view === "year") V.fy = V.fy || null; render(); scrollTo(0, 0); }
-addEventListener("hashchange", route);
+addEventListener("hashchange", () => { const q = takeAuthHash(); if (q) { acctBoot(q); } route(); });
 document.querySelectorAll(".seg button[data-k]").forEach(b => { if (!b.closest("#sheet")) b.onclick = () => { V.kind = b.dataset.k; render(); }; });
 $("#q").oninput = e => { V.q = e.target.value; renderMonth(); };
 $("#fab").onclick = () => editor(null);
@@ -933,8 +1099,10 @@ $("#brand").onclick = e => { e.preventDefault(); close(); V.m = today().slice(0,
 const roB = new ResizeObserver(() => V.view === "month" && drawBal()); roB.observe($("#balFig"));
 const roY = new ResizeObserver(() => V.view === "year" && V.fy && renderYear()); roY.observe($("#yFig"));
 bindSettings();
+const authQ = takeAuthHash();
 route();
 cloudInit();
+acctBoot(authQ);
 window.MM = { get state() { return S; }, parseSheet, importRows, monthStats: k => { derive(); return monthStats(k); }, reset: () => { S = blank(); save([]); render(); } };
 if ("serviceWorker" in navigator && location.protocol === "https:" && !window.claude) { navigator.serviceWorker.register("sw.js").catch(() => {}); }
 }
