@@ -33,7 +33,8 @@ button{cursor:pointer}
 .g{padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
 header.strip{background:var(--strip);color:#fff;padding-top:max(14px,env(safe-area-inset-top,0px));padding-bottom:18px}
 .bar1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:1240px;margin:0 auto}
-.brand{font:600 15px/1 "Space Grotesk",sans-serif;opacity:.85;margin-right:auto}
+.brand{font:600 15px/1 "Space Grotesk",sans-serif;opacity:.85;margin-right:auto;color:inherit;text-decoration:none;padding:12px 0;border-radius:6px}
+.brand:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
 .tabs-top{display:none;gap:4px}
 .tabs-top a,.navb a{color:inherit;text-decoration:none}
 .tabs-top a{padding:10px 14px;border-radius:8px;font-weight:500;opacity:.8}
@@ -159,7 +160,7 @@ nav.navb{display:none}
 <body>
 <header class="strip g">
   <div class="bar1">
-    <span class="brand" id="brand">Cashlane</span>
+    <a class="brand" id="brand" href="./" aria-label="Cashlane home">Cashlane</a>
     <nav class="tabs-top" aria-label="Sections">
       <a href="#month" data-v="month">Month</a><a href="#year" data-v="year">Year</a><a href="#settings" data-v="settings">Settings</a>
     </nav>
@@ -278,7 +279,7 @@ nav.navb{display:none}
 
 <script>
 {
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
@@ -815,6 +816,7 @@ addEventListener("hashchange", route);
 document.querySelectorAll(".seg button[data-k]").forEach(b => { if (!b.closest("#sheet")) b.onclick = () => { V.kind = b.dataset.k; render(); }; });
 $("#q").oninput = e => { V.q = e.target.value; renderMonth(); };
 $("#fab").onclick = () => editor(null);
+$("#brand").onclick = e => { e.preventDefault(); close(); V.m = today().slice(0, 7); V.cat = null; V.q = ""; V.kind = "all"; $("#q").value = ""; if (location.hash !== "#month") location.hash = "month"; else route(); };
 const roB = new ResizeObserver(() => V.view === "month" && drawBal()); roB.observe($("#balFig"));
 const roY = new ResizeObserver(() => V.view === "year" && V.fy && renderYear()); roY.observe($("#yFig"));
 bindSettings();
