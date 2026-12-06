@@ -445,6 +445,7 @@ nav.navb{display:none}
       <div class="panel">
         <h2>Preferences</h2>
         <form class="form" id="setForm">
+          <label translate="no">Language / ভাষা<select id="sLang"><option value="en">English</option><option value="bn">বাংলা (Bangla)</option></select></label>
           <div class="two">
             <label>Currency<select id="sCur"></select></label>
             <label>Symbol shown<input type="text" id="sSym" maxlength="6"></label>
@@ -508,12 +509,209 @@ nav.navb{display:none}
 
 <script>
 {
-const VERSION = "1.12.0";
+const VERSION = "1.13.0";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
 const DEF_EXP = ["Food & Restaurant","Grocery Shopping","Transportation","Mobile Recharge","Medical & Medicine","Shopping & Clothing","House Rent","Utility Bills","Family & Gifts","Education","Loan / EMI Payment","Credit Card Bill","Lending Money","Savings & Investment","Subscriptions","Housekeeping","Haircut & Grooming","Laundry","Donation / Charity","Others"];
 const DEF_INC = ["Salary","Business / Commission","Consultation Fees","Freelance / Online","Investment Returns","Gift / Bonus","Loan Received","Repayment Received","Fund Transfer","Other"];
+
+// ---------- Bangla: a translation layer over the English interface ----------
+// The interface is written in English. When Bangla is on, every piece of interface text is swapped for its
+// Bangla version as it appears: exact phrases from BN, and phrases with numbers, dates or names from BN_RX.
+// Only whole text pieces are matched, so what you type (notes, names, categories) is never changed.
+const LANG_KEY = "cashlane-lang";
+const LANG = (() => { try { return localStorage.getItem(LANG_KEY) === "bn" ? "bn" : "en"; } catch (e) { return "en"; } })();
+const DEF_EXP_BN = ["খাবার ও রেস্টুরেন্ট", "বাজার-সদাই", "যাতায়াত", "মোবাইল রিচার্জ", "চিকিৎসা ও ওষুধ", "কেনাকাটা ও পোশাক", "বাসা ভাড়া", "ইউটিলিটি বিল", "পরিবার ও উপহার", "শিক্ষা", "লোন / ইএমআই পরিশোধ", "ক্রেডিট কার্ড বিল", "ধার দেওয়া", "সঞ্চয় ও বিনিয়োগ", "সাবস্ক্রিপশন", "গৃহস্থালি", "চুল কাটা ও সাজগোজ", "লন্ড্রি", "দান / সদকা", "অন্যান্য"];
+const DEF_INC_BN = ["বেতন", "ব্যবসা / কমিশন", "পরামর্শ ফি", "ফ্রিল্যান্স / অনলাইন", "বিনিয়োগের লাভ", "উপহার / বোনাস", "লোন পাওয়া", "ধার ফেরত পাওয়া", "ফান্ড ট্রান্সফার", "অন্যান্য আয়"];
+const BN = {
+  // navigation and common words
+  "Month": "মাস", "Year": "বছর", "Plan": "পরিকল্পনা", "Notes": "নোট", "Settings": "সেটিংস", "Sections": "বিভাগ",
+  "Cashlane home": "Cashlane হোম", "Add": "যোগ করুন", "Add entry": "এন্ট্রি যোগ করুন", "Save": "সেভ করুন", "Cancel": "বাতিল", "Close": "বন্ধ করুন", "Delete": "মুছুন", "Edit": "এডিট", "Done": "হয়ে গেছে",
+  "Remove": "সরান", "Undo": "ফিরিয়ে আনুন", "Skip": "বাদ দিন", "Paid": "পরিশোধিত", "Share": "শেয়ার", "Show": "দেখান", "All": "সব", "Other": "অন্যান্য", "Optional": "ঐচ্ছিক", "Name": "নাম",
+  "Income": "আয়", "Expense": "খরচ", "Transfer": "ট্রান্সফার", "Amount": "পরিমাণ", "Date": "তারিখ", "Note": "নোট", "Category": "ক্যাটাগরি", "Source": "উৎস", "Account": "অ্যাকাউন্ট", "Accounts": "অ্যাকাউন্ট",
+  "Balance": "ব্যালেন্স", "Budget": "বাজেট", "Total": "মোট", "Spent": "খরচ", "Left": "বাকি", "left": "বাকি", "Type": "ধরন", "From": "থেকে", "To": "প্রতি", "Title": "শিরোনাম", "Colour": "রং",
+  "Cash": "ক্যাশ", "Opening": "শুরুর", "Closing": "শেষ", "Saved": "সঞ্চয়", "Entries": "এন্ট্রি", "Import": "ইমপোর্ট", "Excel": "এক্সেল", "Previous month": "আগের মাস", "Next month": "পরের মাস",
+  "Previous year": "আগের বছর", "Next year": "পরের বছর", "Move up": "উপরে নিন", "Move down": "নিচে নিন", "Search entries": "এন্ট্রি খুঁজুন", "Search notes, categories, amounts": "নোট, ক্যাটাগরি, টাকার অঙ্ক খুঁজুন",
+  "tap to filter": "ট্যাপ করে বাছাই করুন", "of income": "আয়ের", "monthly budget": "মাসিক বাজেট", "varies": "পরিবর্তনশীল", "to go": "বাকি", "No account": "কোনো অ্যাকাউন্ট নয়", "No budget": "বাজেট নেই",
+  // sync status
+  "Saved on this device": "এই ডিভাইসে সেভ হয়েছে", "Saving…": "সেভ হচ্ছে…", "Syncing…": "সিঙ্ক হচ্ছে…", "Synced to your account": "অ্যাকাউন্টে সিঙ্ক হয়েছে", "Connecting…": "সংযোগ হচ্ছে…",
+  "Signing out…": "সাইন আউট হচ্ছে…", "Signed out. Sign in to sync again": "সাইন আউট হয়েছে। আবার সিঙ্ক করতে সাইন ইন করুন", "Could not save. Export a backup": "সেভ হয়নি। একটি ব্যাকআপ এক্সপোর্ট করুন",
+  // month screen
+  "Balance in hand": "হাতে আছে", "Monthly report": "মাসিক রিপোর্ট", "Balance through the month": "মাসজুড়ে ব্যালেন্স", "Running balance by day": "দিন অনুযায়ী ব্যালেন্স", "Day by day, after all entries": "প্রতিদিন, সব এন্ট্রির পরে",
+  "Balance ran low this month": "এ মাসে ব্যালেন্স কমে গিয়েছিল", "Balance stayed above your low mark": "ব্যালেন্স সীমার উপরে ছিল", "Spending by category": "ক্যাটাগরি অনুযায়ী খরচ", "Income by source": "উৎস অনুযায়ী আয়",
+  "Nothing spent yet.": "এখনো কিছু খরচ হয়নি।", "No income recorded.": "কোনো আয় লেখা হয়নি।", "No entries this month.": "এ মাসে কোনো এন্ট্রি নেই।", "No entries match.": "মিলে যায় এমন কোনো এন্ট্রি নেই।",
+  "No entries yet this month. Tap + to add the first one.": "এ মাসে এখনো কোনো এন্ট্রি নেই। প্রথমটি যোগ করতে + চাপুন।", "Coming up": "সামনে আসছে", "See all": "সব দেখুন", "Record payment": "পরিশোধ লিখুন",
+  "Pinned notes": "পিন করা নোট", "All notes": "সব নোট", "This month": "এই মাস", "Clear filter": "বাছাই মুছুন", "Clear account filter": "অ্যাকাউন্ট বাছাই মুছুন", "amount missing": "টাকার অঙ্ক নেই",
+  "Uncategorised": "ক্যাটাগরি নেই", "Manage": "ম্যানেজ করুন", "Move money": "টাকা সরান", "Not in any account": "কোনো অ্যাকাউন্টে নেই", "Opening balance and entries with no account": "শুরুর ব্যালেন্স আর অ্যাকাউন্ট ছাড়া এন্ট্রি",
+  "Nothing added today.": "আজ কিছু যোগ করা হয়নি।", "Spent anything? Add it now while you remember.": "কিছু খরচ করেছেন? মনে থাকতে থাকতে এখনই যোগ করুন।", "Nothing today": "আজ কিছু নেই", "Okay, see you tomorrow": "ঠিক আছে, কাল দেখা হবে",
+  "You are looking at sample data.": "আপনি নমুনা ডেটা দেখছেন।", "Try adding or editing entries, then start your own ledger or import a backup.": "এন্ট্রি যোগ বা এডিট করে দেখুন, তারপর নিজের হিসাব শুরু করুন বা ব্যাকআপ ইমপোর্ট করুন।",
+  "Start my own": "নিজের হিসাব শুরু করুন", "Start your own ledger": "নিজের হিসাব শুরু করুন", "Start": "শুরু করুন", "Money you have now": "এখন আপনার কাছে যত টাকা", "As of": "যে তারিখ অনুযায়ী", "Cash plus bank": "নগদ আর ব্যাংক মিলিয়ে",
+  "The sample entries will be removed. You can change all of this later in Settings.": "নমুনা এন্ট্রিগুলো মুছে যাবে। পরে সেটিংসে সব বদলাতে পারবেন।", "Ready. Tap + to add your first entry": "তৈরি। প্রথম এন্ট্রি যোগ করতে + চাপুন",
+  // entry editor
+  "New entry": "নতুন এন্ট্রি", "Edit entry": "এন্ট্রি এডিট", "Edit transfer": "ট্রান্সফার এডিট", "You can type sums, like 40+60+120": "যোগফলও লিখতে পারেন, যেমন 40+60+120", "Not a valid amount": "সঠিক অঙ্ক নয়", "Enter an amount": "টাকার অঙ্ক লিখুন",
+  "Paid from": "যেখান থেকে দিলেন", "Paid into": "যেখানে জমা হলো", "Repeat every month on this date": "প্রতি মাসে এই তারিখে আবার যোগ হবে", "What was it": "কী বাবদ", "From whom, what for": "কার কাছ থেকে, কী বাবদ",
+  "Save, add another": "সেভ করে আরেকটি", "Entry deleted": "এন্ট্রি মুছে ফেলা হয়েছে", "Add receipt photo": "রসিদের ছবি যোগ করুন", "Remove photo": "ছবি সরান", "Receipt photo": "রসিদের ছবি", "Has receipt photo": "রসিদের ছবি আছে",
+  "Photo saved on another device": "ছবিটি অন্য ডিভাইসে আছে", "Save as a favourite for one-tap entry": "এক ট্যাপে যোগের জন্য ফেভারিটে রাখুন", "Favourites": "ফেভারিট", "Added to favourites": "ফেভারিটে যোগ হয়েছে",
+  "Tap a favourite in the new-entry screen to add it at once. To make one, tick \"Save as a favourite\" when you save an entry.": "নতুন এন্ট্রির স্ক্রিনে একটি ফেভারিটে ট্যাপ করলেই সেটি যোগ হয়ে যাবে। ফেভারিট বানাতে এন্ট্রি সেভ করার সময় \"ফেভারিটে রাখুন\" টিক দিন।",
+  "No favourites yet.": "এখনো কোনো ফেভারিট নেই।", "Couldn't read that photo": "ছবিটি পড়া যায়নি", "The photo couldn't be saved on this device": "ছবিটি এই ডিভাইসে সেভ করা যায়নি", "Saved": "সেভ হয়েছে",
+  // year screen
+  "Income and expense by month": "মাস অনুযায়ী আয় ও খরচ", "Month by month": "মাসে মাসে", "Categories over the year": "সারা বছরের ক্যাটাগরি", "Closing balance": "শেষ ব্যালেন্স", "Year total": "বছরের মোট",
+  "Swipe the table sideways to see every column.": "সব কলাম দেখতে টেবিলটি পাশে সরান।", "No entries in this year yet.": "এ বছরে এখনো কোনো এন্ট্রি নেই।", "Budget / month": "বাজেট / মাস",
+  // plan: accounts
+  "Your accounts, bills, loans and goals.": "আপনার অ্যাকাউন্ট, বিল, লোন আর লক্ষ্য।", "Banks, mobile wallets and cash": "ব্যাংক, মোবাইল ওয়ালেট আর ক্যাশ", "Add account": "অ্যাকাউন্ট যোগ করুন", "Edit account": "অ্যাকাউন্ট এডিট",
+  "Add your bank accounts, bKash or Nagad, and cash. Then each entry can say which account it came from, and you can see the balance of each one.": "আপনার ব্যাংক অ্যাকাউন্ট, বিকাশ বা নগদ, আর হাতের টাকা যোগ করুন। তখন প্রতিটি এন্ট্রিতে বলা যাবে টাকা কোন অ্যাকাউন্ট থেকে এল, আর প্রতিটির ব্যালেন্স দেখা যাবে।",
+  "Bank account": "ব্যাংক অ্যাকাউন্ট", "Mobile wallet": "মোবাইল ওয়ালেট", "Credit card": "ক্রেডিট কার্ড", "Balance now": "এখনকার ব্যালেন্স", "e.g. City Bank, bKash, Cash": "যেমন সিটি ব্যাংক, বিকাশ, ক্যাশ",
+  "What was in this account on your start date. For a credit card, enter what you owed as a minus number.": "শুরুর তারিখে এই অ্যাকাউন্টে যা ছিল। ক্রেডিট কার্ডের বেলায় দেনাটা মাইনাস সংখ্যা হিসেবে লিখুন।",
+  // plan: bills
+  "Bills and repeating": "বিল ও নিয়মিত খরচ", "Rent, salary, EMIs, subscriptions": "ভাড়া, বেতন, ইএমআই, সাবস্ক্রিপশন", "Add repeating": "নিয়মিত এন্ট্রি যোগ করুন", "Edit repeating": "নিয়মিত এন্ট্রি এডিট",
+  "Add payments that happen every month. Cashlane can add them for you on the day, or remind you on the home screen so you can enter the exact amount.": "প্রতি মাসে হয় এমন লেনদেন যোগ করুন। Cashlane সেদিন নিজেই সেগুলো যোগ করতে পারে, অথবা হোম স্ক্রিনে মনে করিয়ে দিতে পারে যাতে আপনি সঠিক অঙ্ক লিখতে পারেন।",
+  "Expense / bill": "খরচ / বিল", "Day of the month": "মাসের তারিখ", "When the day comes": "দিনটি এলে", "Add it automatically": "নিজে থেকে যোগ করুন", "Remind me on the home screen": "হোম স্ক্রিনে মনে করিয়ে দিন",
+  "Leave empty if it changes every month": "প্রতি মাসে বদলালে খালি রাখুন", "Automatic adding needs a fixed amount.": "নিজে থেকে যোগ করতে নির্দিষ্ট অঙ্ক লাগবে।", "e.g. House rent, WiFi bill, Car EMI": "যেমন বাসা ভাড়া, ওয়াইফাই বিল, গাড়ির ইএমআই",
+  "Done this month": "এ মাসে হয়ে গেছে", "Deleted. Entries already added stay": "মুছে ফেলা হয়েছে। আগে যোগ হওয়া এন্ট্রি থাকবে", "Due today": "আজ দিতে হবে",
+  // plan: loans
+  "Loans and dues": "লোন ও পাওনা", "Money you lent or borrowed": "যে টাকা ধার দিয়েছেন বা নিয়েছেন", "Add loan": "লোন যোগ করুন", "Edit loan": "লোন এডিট", "Others owe you": "অন্যরা আপনাকে দেবে", "You owe": "আপনি দেবেন",
+  "Keep track of money you lent to friends or family, and loans you are paying back. Record each payment and see what's left.": "বন্ধু বা পরিবারকে দেওয়া ধার আর যে লোন শোধ করছেন তার হিসাব রাখুন। প্রতিটি পরিশোধ লিখুন আর দেখুন কত বাকি।",
+  "I lent money": "আমি ধার দিয়েছি", "I borrowed": "আমি ধার নিয়েছি", "Person or lender": "ব্যক্তি বা ঋণদাতা", "e.g. Rahim, City Bank car loan": "যেমন রহিম, সিটি ব্যাংক গাড়ির লোন", "Due date (optional)": "শোধের তারিখ (ঐচ্ছিক)",
+  "Also add it to my entries": "আমার এন্ট্রিতেও যোগ করুন", "Payments": "পরিশোধ", "No payments yet.": "এখনো কোনো পরিশোধ নেই।", "Save payment": "পরিশোধ সেভ করুন", "You lent": "আপনি ধার দিয়েছেন", "You borrowed": "আপনি ধার নিয়েছেন",
+  "Left to get back": "ফেরত পাওয়া বাকি", "Left to pay": "শোধ করা বাকি", "Settled": "শোধ হয়ে গেছে", "No due date": "শোধের তারিখ নেই", "Delete this loan?": "এই লোন মুছবেন?", "Loan added": "লোন যোগ হয়েছে", "Loan deleted": "লোন মুছে ফেলা হয়েছে",
+  "Remove payment": "পরিশোধ সরান", "Who is it with?": "কার সাথে?", "Enter the amount.": "অঙ্কটি লিখুন।",
+  // plan: goals
+  "Savings goals": "সঞ্চয়ের লক্ষ্য", "Save up for something": "কিছুর জন্য টাকা জমান", "Add goal": "লক্ষ্য যোগ করুন", "New savings goal": "নতুন সঞ্চয়ের লক্ষ্য", "Edit goal": "লক্ষ্য এডিট", "Saved so far": "এ পর্যন্ত জমেছে",
+  "Needed this month": "এ মাসে দরকার", "Still to save": "আরও জমাতে হবে", "Goal": "লক্ষ্য", "Reached": "লক্ষ্য পূরণ", "History": "ইতিহাস", "Nothing saved yet.": "এখনো কিছু জমানো হয়নি।", "Add money": "টাকা যোগ করুন", "Take out": "তুলে নিন",
+  "No target date": "লক্ষ্যের তারিখ নেই", "What are you saving for?": "কিসের জন্য জমাচ্ছেন?", "e.g. Eid shopping, new phone, emergency fund": "যেমন ঈদের কেনাকাটা, নতুন ফোন, জরুরি তহবিল", "Target amount": "লক্ষ্যের অঙ্ক",
+  "By (optional)": "যে তারিখের মধ্যে (ঐচ্ছিক)", "Already saved (optional)": "আগেই জমানো (ঐচ্ছিক)", "Give the goal a name.": "লক্ষ্যের একটি নাম দিন।", "Enter the target amount.": "লক্ষ্যের অঙ্কটি লিখুন।", "Goal added": "লক্ষ্য যোগ হয়েছে",
+  "Goal deleted": "লক্ষ্য মুছে ফেলা হয়েছে", "Delete this goal?": "এই লক্ষ্য মুছবেন?", "Goal reached. You can still add more.": "লক্ষ্য পূরণ হয়েছে। চাইলে আরও যোগ করতে পারেন।",
+  "Saving for Eid, a phone, a trip or an emergency fund? Set a target and a date. Cashlane works out how much to put aside each month and shows your progress.": "ঈদ, ফোন, ভ্রমণ বা জরুরি তহবিলের জন্য জমাচ্ছেন? একটি লক্ষ্য আর তারিখ ঠিক করুন। প্রতি মাসে কত রাখতে হবে Cashlane হিসাব করে দেবে আর অগ্রগতি দেখাবে।",
+  "Pick a savings account under To and it is recorded as a transfer, so your balance doesn't drop.": "\"প্রতি\"-তে একটি সঞ্চয়ের অ্যাকাউন্ট বাছলে এটি ট্রান্সফার হিসেবে লেখা হবে, তাই আপনার ব্যালেন্স কমবে না।",
+  // notes
+  "New note": "নতুন নোট", "Open notes": "নোট খুলুন", "No notes yet": "এখনো কোনো নোট নেই", "Write your first note": "প্রথম নোট লিখুন", "Note deleted": "নোট মুছে ফেলা হয়েছে", "Show on the home screen": "হোম স্ক্রিনে দেখান",
+  "Sticky notes for your own reminders": "নিজের জন্য ছোট ছোট নোট", "Your own sticky notes, kept with your money data.": "আপনার নিজের নোট, টাকার হিসাবের সাথেই রাখা।", "e.g. My bank accounts": "যেমন আমার ব্যাংক অ্যাকাউন্ট",
+  "For example: which bank account is for salary, savings or bills.": "যেমন: কোন ব্যাংক অ্যাকাউন্ট বেতন, সঞ্চয় বা বিলের জন্য।", "Don't keep passwords, PINs or full card numbers in notes.": "নোটে পাসওয়ার্ড, পিন বা পুরো কার্ড নম্বর রাখবেন না।",
+  "Write down which bank account is for what, bills to remember or saving goals. Pin a note to see it on the home screen.": "কোন ব্যাংক অ্যাকাউন্ট কিসের জন্য, কোন বিল মনে রাখতে হবে বা সঞ্চয়ের লক্ষ্য লিখে রাখুন। হোম স্ক্রিনে দেখতে নোট পিন করুন।",
+  "Yellow": "হলুদ", "Green": "সবুজ", "Blue": "নীল", "Pink": "গোলাপি", "Purple": "বেগুনি", "Grey": "ধূসর", "Edit note": "নোট এডিট",
+  // report
+  "Accounts at month end": "মাস শেষে অ্যাকাউন্ট", "Save as PDF": "PDF হিসেবে সেভ করুন", "Open loans": "চলমান লোন", "Nothing spent.": "কোনো খরচ নেই।", "No income.": "কোনো আয় নেই।", "No entries.": "কোনো এন্ট্রি নেই।",
+  // settings
+  "Preferences": "পছন্দ", "Currency": "মুদ্রা", "Symbol shown": "যে চিহ্ন দেখাবে", "Number style": "সংখ্যার ধরন", "12,34,567 (lakh, crore)": "12,34,567 (লাখ, কোটি)", "Opening balance": "শুরুর ব্যালেন্স", "Start date": "শুরুর তারিখ",
+  "Cash plus bank on the start date": "শুরুর তারিখে নগদ আর ব্যাংক মিলিয়ে", "Financial year starts in": "অর্থবছর শুরু হয়", "Large expense from": "বড় খরচ ধরা হবে", "Shown in dark red": "গাঢ় লাল রঙে দেখাবে", "Low balance at or below": "কম ব্যালেন্স ধরা হবে",
+  "Balance turns orange": "ব্যালেন্স কমলা হবে", "App name": "অ্যাপের নাম", "Shown at the top": "উপরে দেখাবে", "Expense categories": "খরচের ক্যাটাগরি", "Income sources": "আয়ের উৎস", "New category": "নতুন ক্যাটাগরি", "New source": "নতুন উৎস",
+  "New expense category": "নতুন খরচের ক্যাটাগরি", "New income source": "নতুন আয়ের উৎস", "Already in the list": "আগে থেকেই তালিকায় আছে", "Your data": "আপনার ডেটা", "Export backup": "ব্যাকআপ এক্সপোর্ট", "Export CSV": "CSV এক্সপোর্ট",
+  "Import backup": "ব্যাকআপ ইমপোর্ট", "Entries are kept on this device. Export a backup now and then.": "এন্ট্রি এই ডিভাইসে রাখা হয়। মাঝে মাঝে একটি ব্যাকআপ এক্সপোর্ট করুন।", "Import from a spreadsheet": "স্প্রেডশিট থেকে ইমপোর্ট",
+  "Upload Excel or CSV file": "এক্সেল বা CSV ফাইল আপলোড করুন", "Import pasted rows": "পেস্ট করা সারি ইমপোর্ট করুন", "Show sample data": "নমুনা ডেটা দেখান", "Erase everything": "সব মুছে ফেলুন", "Erase everything?": "সব মুছে ফেলবেন?", "Erase": "মুছুন",
+  "Start over": "নতুন করে শুরু", "Privacy": "গোপনীয়তা", "privacy policy": "গোপনীয়তা নীতি", "Backup restored": "ব্যাকআপ ফিরিয়ে আনা হয়েছে", "That file is not a Cashlane backup": "ফাইলটি Cashlane-এর ব্যাকআপ নয়",
+  "Your data never leaves your device unless you export it or sign in.": "আপনি এক্সপোর্ট বা সাইন ইন না করলে ডেটা ডিভাইসের বাইরে যায় না।", "Your data never leaves your device unless you export it.": "আপনি এক্সপোর্ট না করলে ডেটা ডিভাইসের বাইরে যায় না।",
+  "Your data is saved on this device and in your Cashlane account.": "আপনার ডেটা এই ডিভাইসে আর আপনার Cashlane অ্যাকাউন্টে সেভ আছে।", "Language": "ভাষা",
+  // account and sign in
+  "Sync across your devices": "সব ডিভাইসে সিঙ্ক করুন", "Optional and free": "ঐচ্ছিক ও ফ্রি", "Sign in": "সাইন ইন", "Create account": "অ্যাকাউন্ট খুলুন", "Create your account": "আপনার অ্যাকাউন্ট খুলুন", "Welcome back": "আবার স্বাগতম",
+  "Sign in to see your money on any device.": "যেকোনো ডিভাইসে আপনার হিসাব দেখতে সাইন ইন করুন।", "Free and optional. Your entries stay in sync on every device you use.": "ফ্রি আর ঐচ্ছিক। আপনার সব ডিভাইসে এন্ট্রি একই থাকবে।",
+  "Sign in with email": "ইমেইল দিয়ে সাইন ইন", "Sign in with Google": "Google দিয়ে সাইন ইন", "Continue with Google": "Google দিয়ে চালিয়ে যান", "Email": "ইমেইল", "Password": "পাসওয়ার্ড", "Show password": "পাসওয়ার্ড দেখান", "Forgot password?": "পাসওয়ার্ড ভুলে গেছেন?",
+  "At least 8 characters": "কমপক্ষে ৮ অক্ষর", "By creating an account you agree to the": "অ্যাকাউন্ট খুলে আপনি মেনে নিচ্ছেন", "The same entries on your phone and computer": "ফোন আর কম্পিউটারে একই এন্ট্রি", "Nothing lost if you change or lose your phone": "ফোন বদলালে বা হারালেও কিছু হারাবে না",
+  "Private: only you can see your data": "ব্যক্তিগত: আপনার ডেটা শুধু আপনিই দেখতে পারবেন", "Without an account, everything stays on this device.": "অ্যাকাউন্ট ছাড়া সবকিছু এই ডিভাইসেই থাকে।", "or": "অথবা",
+  "Sign out": "সাইন আউট", "Sign out?": "সাইন আউট করবেন?", "Signed out": "সাইন আউট হয়েছে", "Change password": "পাসওয়ার্ড বদলান", "Delete account": "অ্যাকাউন্ট মুছুন", "Delete your account?": "অ্যাকাউন্ট মুছবেন?", "Sync now": "এখন সিঙ্ক করুন",
+  "Account created": "অ্যাকাউন্ট খোলা হয়েছে", "Account deleted": "অ্যাকাউন্ট মুছে ফেলা হয়েছে", "Password changed": "পাসওয়ার্ড বদলানো হয়েছে", "You're offline. Connect to the internet to sign in": "আপনি অফলাইনে আছেন। সাইন ইন করতে ইন্টারনেটে যুক্ত হোন",
+  "Send reset link": "রিসেট লিংক পাঠান", "Reset your password": "পাসওয়ার্ড রিসেট করুন", "Choose a new password": "নতুন পাসওয়ার্ড দিন", "New password": "নতুন পাসওয়ার্ড", "Back to sign in": "সাইন ইনে ফিরে যান",
+  // app lock
+  "App lock": "অ্যাপ লক", "Off": "বন্ধ", "Set a PIN": "পিন সেট করুন", "Enter your PIN": "আপনার পিন দিন", "Forgot PIN?": "পিন ভুলে গেছেন?", "Lock now": "এখনই লক করুন", "Change PIN": "পিন বদলান", "Turn off": "বন্ধ করুন",
+  "Lock again after": "আবার লক হবে", "Right away": "সাথে সাথে", "1 minute": "১ মিনিট পরে", "5 minutes": "৫ মিনিট পরে", "15 minutes": "১৫ মিনিট পরে", "When you leave the app and come back": "অ্যাপ ছেড়ে আবার ফিরে এলে",
+  "Unlock with fingerprint or face": "আঙুলের ছাপ বা মুখ দিয়ে খুলুন", "New PIN": "নতুন পিন", "Type it again": "আবার লিখুন", "Save PIN": "পিন সেভ করুন", "Choose a new PIN": "নতুন পিন দিন", "Continue": "চালিয়ে যান", "PIN": "পিন",
+  "Enter your current PIN": "বর্তমান পিন দিন", "Enter your PIN to turn the lock off": "লক বন্ধ করতে পিন দিন", "That PIN isn't right.": "পিনটি সঠিক নয়।", "Use 4 to 6 digits.": "৪ থেকে ৬ অঙ্ক ব্যবহার করুন।",
+  "That PIN is easy to guess. Pick another.": "এই পিন সহজেই আন্দাজ করা যায়। অন্যটি দিন।", "The two PINs don't match.": "দুটি পিন মেলেনি।", "Wrong PIN. Try again.": "ভুল পিন। আবার চেষ্টা করুন।", "Too many tries. Wait 30 seconds.": "অনেকবার ভুল হয়েছে। ৩০ সেকেন্ড অপেক্ষা করুন।",
+  "Use your PIN instead.": "এর বদলে পিন ব্যবহার করুন।", "App lock is on": "অ্যাপ লক চালু হয়েছে", "App lock is off": "অ্যাপ লক বন্ধ হয়েছে", "PIN changed": "পিন বদলানো হয়েছে", "Fingerprint unlock is on": "আঙুলের ছাপে খোলা চালু হয়েছে",
+  "Fingerprint unlock is off": "আঙুলের ছাপে খোলা বন্ধ হয়েছে", "Fingerprint wasn't set up": "আঙুলের ছাপ সেট হয়নি", "Forgot your PIN?": "পিন ভুলে গেছেন?", "Erase this device": "এই ডিভাইস মুছে ফেলুন", "Delete": "মুছুন",
+  "The only way in is to erase Cashlane from this device and start again.": "ঢোকার একমাত্র উপায় হলো এই ডিভাইস থেকে Cashlane মুছে নতুন করে শুরু করা।", "Use fingerprint or face": "আঙুলের ছাপ বা মুখ ব্যবহার করুন",
+  "Ask for a PIN when Cashlane opens, so no one else who picks up your phone can see your money. It applies to this device only.": "Cashlane খোলার সময় পিন চাইবে, যাতে অন্য কেউ আপনার ফোন হাতে নিলেও টাকার হিসাব দেখতে না পারে। শুধু এই ডিভাইসে প্রযোজ্য।",
+  "Ask for a PIN or your fingerprint when Cashlane opens, so no one else who picks up your phone can see your money. It applies to this device only.": "Cashlane খোলার সময় পিন বা আঙুলের ছাপ চাইবে, যাতে অন্য কেউ আপনার ফোন হাতে নিলেও টাকার হিসাব দেখতে না পারে। শুধু এই ডিভাইসে প্রযোজ্য।",
+  // daily reminder
+  "Daily reminder": "প্রতিদিনের রিমাইন্ডার", "Remind me at": "যখন মনে করাবে", "Add to Google Calendar": "Google ক্যালেন্ডারে যোগ করুন", "Other calendar (.ics)": "অন্য ক্যালেন্ডার (.ics)",
+  "Show a nudge in the app if I haven't added anything": "কিছু যোগ না করলে অ্যাপে মনে করিয়ে দিন", "Nudge is on": "মনে করানো চালু হয়েছে", "Nudge is off": "মনে করানো বন্ধ হয়েছে",
+  "Add a daily reminder to your phone's calendar, so it alerts you even when Cashlane is closed. Inside the app, you'll also see a nudge after this time if you haven't added anything that day.": "ফোনের ক্যালেন্ডারে প্রতিদিনের রিমাইন্ডার যোগ করুন, তাহলে Cashlane বন্ধ থাকলেও মনে করিয়ে দেবে। এই সময়ের পরে সেদিন কিছু যোগ না করলে অ্যাপের ভেতরেও মনে করিয়ে দেওয়া হবে।",
+  // import and errors
+  "Could not read that file. Try saving it as .xlsx or CSV": "ফাইলটি পড়া যায়নি। .xlsx বা CSV হিসেবে সেভ করে চেষ্টা করুন", "Could not save the file here": "এখানে ফাইল সেভ করা যায়নি", "Copied to clipboard instead": "এর বদলে ক্লিপবোর্ডে কপি হয়েছে",
+  "all entries to date": "আজ পর্যন্ত সব এন্ট্রি", ", then upload that file here.": ", তারপর ফাইলটি এখানে আপলোড করুন।",
+  "Upload an Excel (.xlsx) or CSV file. Every month sheet in it is read at once. From Google Sheets:": "একটি এক্সেল (.xlsx) বা CSV ফাইল আপলোড করুন। এর সব মাসের শিট একসাথে পড়া হবে। Google Sheets থেকে:",
+  "Or select the rows of one month sheet, copy, and paste them here. Columns: Date, Income note, Income source, Income, Expense note, Category, Expense.": "অথবা এক মাসের শিটের সারিগুলো বেছে কপি করে এখানে পেস্ট করুন। কলাম: Date, Income note, Income source, Income, Expense note, Category, Expense।",
+  "Save the file as Excel (.xlsx) or CSV, then upload it": "ফাইলটি এক্সেল (.xlsx) বা CSV হিসেবে সেভ করে আপলোড করুন", "Replace": "বদলে দিন", "Replace your data?": "আপনার ডেটা বদলে দেবেন?",
+};
+// Month and weekday names, used inside the patterns below.
+const BN_MON = { January: "জানুয়ারি", February: "ফেব্রুয়ারি", March: "মার্চ", April: "এপ্রিল", May: "মে", June: "জুন", July: "জুলাই", August: "আগস্ট", September: "সেপ্টেম্বর", October: "অক্টোবর", November: "নভেম্বর", December: "ডিসেম্বর",
+  Jan: "জানু", Feb: "ফেব্রু", Mar: "মার্চ", Apr: "এপ্রি", Jun: "জুন", Jul: "জুলা", Aug: "আগ", Sep: "সেপ্টে", Oct: "অক্টো", Nov: "নভে", Dec: "ডিসে" };
+const BN_DOW = { Sun: "রবি", Mon: "সোম", Tue: "মঙ্গল", Wed: "বুধ", Thu: "বৃহস্পতি", Fri: "শুক্র", Sat: "শনি" };
+const MON_RX = "(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
+const mo = m => BN_MON[m] || m;
+// A date such as "5 Dec 2026", "Dec 2026" or "December 2026", inside a longer phrase.
+const DATE = `(\\d{1,2} ${MON_RX} \\d{4}|${MON_RX} \\d{4}|\\d{1,2} ${MON_RX})`;
+const bnDate = s => s.replace(new RegExp(MON_RX, "g"), m => mo(m));
+const MONEY = "(−?[^\\s\\d−+]{0,4} ?[\\d,]+(?:\\.\\d+)?)"; // "৳ 1,234" or "$ 12.50"
+const BN_RX = [
+  [`^${DATE}$`, d => bnDate(d)],
+  [`^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) (\\d{1,2}) ${MON_RX}$`, (w, d, m) => `${BN_DOW[w]}বার, ${d} ${mo(m)}`],
+  [`^Today, (Sun|Mon|Tue|Wed|Thu|Fri|Sat) (\\d{1,2}) ${MON_RX}$`, (w, d, m) => `আজ, ${BN_DOW[w]}বার, ${d} ${mo(m)}`],
+  [`^${DATE} report$`, d => `${bnDate(d)} রিপোর্ট`],
+  [`^${MON_RX} \\d{4} – ${MON_RX} \\d{4}$`, (a) => bnDate(a)],
+  ["^(\\d+) (?:entry|entries)$", n => `${n}টি এন্ট্রি`],
+  ["^(\\d+) entries · (\\d+) categories · (\\d+) income sources$", (a, b, c) => `${a}টি এন্ট্রি · ${b}টি ক্যাটাগরি · ${c}টি আয়ের উৎস`],
+  [`^(\\d+)% of ${MONEY} budget · ${MONEY} left$`, (p, b, l) => `${b} বাজেটের ${p}% · বাকি ${l}`],
+  [`^<b>${MONEY} over</b> a ${MONEY} budget$`, (o, b) => `${b} বাজেট থেকে ${o} বেশি`],
+  ["^(\\d+)% of spending$", p => `খরচের ${p}%`], ["^(\\d+)% of income$", p => `আয়ের ${p}%`],
+  ["^(\\d+) in progress$", n => `${n}টি চলছে`], ["^(\\d+) in progress · (\\d+) reached$", (a, b) => `${a}টি চলছে · ${b}টি পূরণ`],
+  ["^(\\d+) open$", n => `${n}টি চলমান`], ["^(\\d+) open · (\\d+) settled$", (a, b) => `${a}টি চলমান · ${b}টি শোধ`], ["^Settled \\((\\d+)\\)$", n => `শোধ হয়েছে (${n})`], ["^Reached \\((\\d+)\\)$", n => `পূরণ হয়েছে (${n})`],
+  ["^(\\d+) (?:account|accounts) · balance now$", n => `${n}টি অ্যাকাউন্ট · এখনকার ব্যালেন্স`],
+  ["^(\\d+) (?:note|notes)$", n => `${n}টি নোট`], ["^(\\d+) (?:note|notes) · (\\d+) on the home screen$", (a, b) => `${a}টি নোট · ${b}টি হোম স্ক্রিনে`],
+  ["^(\\d+) (?:note|notes)\\. Tap one to edit it, or pin it to see it on the home screen\\.$", n => `${n}টি নোট। এডিট করতে ট্যাপ করুন, বা হোম স্ক্রিনে দেখতে পিন করুন।`],
+  ["^(\\d+) every month$", n => `প্রতি মাসে ${n}টি`],
+  ["^(\\d+)(?:st|nd|rd|th)$", d => `${d} তারিখ`], ["^(\\d+)(?:st|nd|rd|th) \\(or last day\\)$", d => `${d} তারিখ (বা শেষ দিন)`],
+  ["^(\\d+)(?:st|nd|rd|th) monthly · reminder$", d => `প্রতি মাসের ${d} তারিখ · রিমাইন্ডার`], ["^(\\d+)(?:st|nd|rd|th) monthly · automatic$", d => `প্রতি মাসের ${d} তারিখ · নিজে থেকে`],
+  ["^Due in (\\d+) days?$", n => `${n} দিন পরে দিতে হবে`], ["^(\\d+) days? late$", n => `${n} দিন দেরি`],
+  [`^Due ${DATE}$`, d => `শোধের তারিখ ${bnDate(d)}`], [`^By ${DATE}$`, d => `${bnDate(d)}-এর মধ্যে`], [`^Next: ${DATE}$`, d => `পরেরটি: ${bnDate(d)}`],
+  [`^Balance on ${DATE}$`, d => `${bnDate(d)} তারিখে ব্যালেন্স`], [`^Already done for ${DATE}$`, d => `${bnDate(d)}-এর জন্য হয়ে গেছে`], [`^Budget columns are for ${DATE}$`, d => `বাজেট কলামগুলো ${bnDate(d)}-এর`],
+  [`^Lowest ${MONEY} on ${DATE}$`, (a, d) => `সবচেয়ে কম ${a}, ${bnDate(d)}`],
+  [`^Opening ${MONEY}$`, a => `শুরুতে ${a}`], [`^Safe to spend ${MONEY} a day$`, a => `দিনে ${a} খরচ করা নিরাপদ`], [`^bal ${MONEY}$`, a => `ব্যালেন্স ${a}`],
+  [`^${MONEY} left of ${MONEY}(\\.?)$`, (a, b, d) => `${b}-এর মধ্যে ${a} বাকি${d ? "।" : ""}`], [`^${MONEY} still to save\\.$`, a => `আরও ${a} জমাতে হবে।`], [`^${MONEY} saved\\.$`, a => `${a} জমেছে।`],
+  [`^${MONEY} a month to reach it by ${DATE}(\\.?)$`, (a, d, x) => `${bnDate(d)}-এর মধ্যে পৌঁছাতে মাসে ${a}${x ? "।" : ""}`], [`^Date passed · ${MONEY} short$`, a => `তারিখ পেরিয়ে গেছে · ${a} কম`],
+  [`^${MONEY} of ${MONEY} · (\\d+)%$`, (a, b, p) => `${b}-এর মধ্যে ${a} · ${p}%`], [`^of ${MONEY}$`, a => `${a}-এর মধ্যে`], [`^${MONEY} a month$`, a => `মাসে ${a}`],
+  [`^You lent ${MONEY}( · settled)?$`, (a, s) => `আপনি ধার দিয়েছেন ${a}${s ? " · শোধ হয়েছে" : ""}`], [`^You borrowed ${MONEY}( · settled)?$`, (a, s) => `আপনি ধার নিয়েছেন ${a}${s ? " · শোধ হয়েছে" : ""}`],
+  [`^([▲▼]) (\\d+)% vs ${MON_RX}$`, (s, p, m) => `${s} ${mo(m)}-এর চেয়ে ${p}%`],
+  [`^You kept ${MONEY} of ${MONEY} earned\\.(.*)$`, (a, b, rest) => `আয় ${b}-এর মধ্যে ${a} রয়ে গেছে।${bnTook(rest)}`],
+  [`^You spent ${MONEY} more than you earned\\.(.*)$`, (a, rest) => `আয়ের চেয়ে ${a} বেশি খরচ হয়েছে।${bnTook(rest)}`],
+  [`^Net saved ${MONEY} across (\\d+) months?\\. Biggest cost: (.+), ${MONEY}\\.$`, (a, n, c, b) => `${n} মাসে মোট জমেছে ${a}। সবচেয়ে বড় খরচ: ${c}, ${b}।`],
+  ["^Every day at (\\d+:\\d+) (am|pm)$", (t, ap) => `প্রতিদিন ${t} ${ap === "am" ? "AM" : "PM"}`],
+  ["^On · (\\d)-digit PIN( and fingerprint)?$", (n, f) => `চালু · ${n} অঙ্কের পিন${f ? " ও আঙুলের ছাপ" : ""}`],
+  ["^Low (\\S+)$", x => `নিম্নসীমা ${x}`], ["^(Income|Expense) · (.+)$", (k, a) => `${k === "Income" ? "আয়" : "খরচ"} · ${a}`],
+  ["^Edit note (.+)$", t => `নোট এডিট: ${t}`], ["^Monthly budget for (.+)$", c => `${c}-এর মাসিক বাজেট`], ["^Remove (.+)$", x => `${x} সরান`],
+  ["^Add to (.+)$", g => `${g}-এ যোগ করুন`], ["^Take money out of (.+)$", g => `${g} থেকে টাকা তুলুন`], ["^Money back from (.+)$", p => `${p}-এর কাছ থেকে ফেরত`], ["^Payment to (.+)$", p => `${p}-কে পরিশোধ`],
+  ["^(.+) owes you$", p => `${p} আপনাকে দেবে`], ["^You owe (.+)$", p => `আপনি ${p}-কে দেবেন`],
+  ["^The PDF and Excel file also list loans, goals and all (\\d+) entries\\.$", n => `PDF আর এক্সেল ফাইলে লোন, লক্ষ্য আর সব ${n}টি এন্ট্রিও থাকবে।`],
+  ["^Added (.+), " + MONEY + "$", (x, a) => `যোগ হয়েছে: ${x}, ${a}`], [`^Added\\. ${MONEY} to go$`, a => `যোগ হয়েছে। আরও ${a} বাকি`], ["^Added$", () => "যোগ হয়েছে"],
+  [`^Took out ${MONEY}$`, a => `${a} তোলা হয়েছে`], [`^Payment saved\\. ${MONEY} left$`, a => `পরিশোধ সেভ হয়েছে। ${a} বাকি`], ["^Settled with (.+)$", p => `${p}-এর সাথে শোধ হয়ে গেছে`],
+  ["^Downloaded (.+)$", f => `ডাউনলোড হয়েছে: ${f}`], ["^Saved (.+\\.\\w+)$", f => `সেভ হয়েছে: ${f}`], ["^Signed in as (.+)$", e => `${e} হিসেবে সাইন ইন হয়েছে`], ["^Imported (\\d+) entries$", n => `${n}টি এন্ট্রি ইমপোর্ট হয়েছে`],
+  ["^Added (\\d+) repeating (?:entry|entries)$", n => `${n}টি নিয়মিত এন্ট্রি যোগ হয়েছে`], [`^Skipped for ${DATE}$`, d => `${bnDate(d)}-এর জন্য বাদ দেওয়া হয়েছে`],
+  ["^On home screen · Edited (.+)$", d => `হোম স্ক্রিনে · এডিট ${bnDate(d)}`], ["^Edited (.+)$", d => `এডিট ${bnDate(d)}`],
+  ["^Cashlane · version$", () => "Cashlane · সংস্করণ"],
+].map(([r, f]) => [new RegExp(r), f]);
+function bnTook(rest) { const m = rest.match(new RegExp(`^ (.+) took (\\d+)% of spending\\.$`)); return m ? ` খরচের ${m[2]}% গেছে ${m[1]}-এ।` : rest; }
+function bnText(s) {
+  const t = s.trim(); if (!t || !/[A-Za-z]/.test(t)) return null;
+  let out = BN[t];
+  if (out === undefined) for (const [rx, f] of BN_RX) { const m = t.match(rx); if (m) { out = f(...m.slice(1)); break; } }
+  return out === undefined ? null : s.replace(t, out);
+}
+const BN_SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "CODE"]);
+function bnNode(n) {
+  if (n.nodeType === 3) { const p = n.parentNode; if (!p || BN_SKIP.has(p.nodeName) || (p.closest && p.closest("[translate=no]"))) return; const v = bnText(n.nodeValue); if (v !== null && v !== n.nodeValue) n.nodeValue = v; return; }
+  if (n.nodeType !== 1 || BN_SKIP.has(n.nodeName) && n.nodeName !== "INPUT" && n.nodeName !== "TEXTAREA") return;
+  if (n.getAttribute("translate") === "no") return;
+  for (const a of ["placeholder", "aria-label", "title"]) { const v = n.getAttribute(a); if (v) { const t = bnText(v); if (t !== null && t !== v) n.setAttribute(a, t); } }
+  if (n.nodeName === "INPUT" || n.nodeName === "TEXTAREA") return;
+  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let x;
+  while ((x = w.nextNode())) { if (x.nodeType === 1) { for (const a of ["placeholder", "aria-label", "title"]) { const v = x.getAttribute(a); if (v) { const t = bnText(v); if (t !== null && t !== v) x.setAttribute(a, t); } } } else bnNode(x); }
+}
+function bnStart() {
+  if (LANG !== "bn") return; document.documentElement.lang = "bn"; bnNode(document.body);
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData") bnNode(m.target); else m.addedNodes.forEach(bnNode); if (m.type === "attributes") bnNode(m.target); } })
+    .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "title"] });
+}
+function setLang(l) { try { localStorage.setItem(LANG_KEY, l); } catch (e) {} location.reload(); }
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -534,10 +732,10 @@ function blank() {
   const t = today();
   return { v: 1, sample: false, updated: 0, seq: 0,
     settings: { cur: "BDT", sym: "৳", group: "intl", opening: 0, openDate: t.slice(0, 8) + "01", large: 2000, low: 1000, yearStart: 1, name: "Cashlane" },
-    exp: DEF_EXP.slice(), inc: DEF_INC.slice(), budgets: {}, tx: [], notes: [], accts: [], rec: [], loans: [], goals: [], favs: [] };
+    exp: (LANG === "bn" ? DEF_EXP_BN : DEF_EXP).slice(), inc: (LANG === "bn" ? DEF_INC_BN : DEF_INC).slice(), budgets: {}, tx: [], notes: [], accts: [], rec: [], loans: [], goals: [], favs: [] };
 }
 function sample() {
-  const s = blank(); s.sample = true;
+  const s = blank(); s.sample = true; s.exp = DEF_EXP.slice(); s.inc = DEF_INC.slice(); // sample entries use the English names
   s.notes = [{ id: "n-sample", t: "Which account for what", b: "City Bank: salary comes in here\nDBBL: savings and DPS\nbKash: daily spending", c: "y", pin: true, u: Date.now() }];
   const t = new Date(); const cur = ymd(t).slice(0, 7); const prev = addM(cur, -1);
   s.settings.opening = 12500; s.settings.openDate = prev + "-01"; s.settings.yearStart = Number(prev.slice(5));
@@ -834,7 +1032,7 @@ const PIN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 
 const sortNotes = a => a.slice().sort((x, y) => (y.pin ? 1 : 0) - (x.pin ? 1 : 0) || (y.u || 0) - (x.u || 0));
 function noteCard(n, short) {
   const when = n.u ? new Date(n.u).toLocaleDateString([], { day: "numeric", month: "short", year: new Date(n.u).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }) : "";
-  return `<button type="button" class="ncard n-${esc(n.c || "y")}" data-note="${esc(n.id)}" aria-label="Edit note ${esc(n.t || "")}">${n.t ? `<span class="nt">${esc(n.t)}</span>` : ""}${n.b ? `<span class="nb">${esc(n.b)}</span>` : ""}${short ? "" : `<span class="nm">${n.pin ? PIN + "On home screen · " : ""}Edited ${esc(when)}</span>`}</button>`;
+  return `<button type="button" class="ncard n-${esc(n.c || "y")}" data-note="${esc(n.id)}" aria-label="Edit note ${esc(n.t || "")}">${n.t ? `<span class="nt" translate="no">${esc(n.t)}</span>` : ""}${n.b ? `<span class="nb" translate="no">${esc(n.b)}</span>` : ""}${short ? "" : `<span class="nm">${n.pin ? PIN + "On home screen · " : ""}Edited ${esc(when)}</span>`}</button>`;
 }
 function bindNotes(root) { root.querySelectorAll("[data-note]").forEach(b => b.onclick = () => noteEditor(S.notes.find(n => n.id === b.dataset.note))); }
 function renderPins() {
@@ -1030,7 +1228,7 @@ const guessCat = (list, re, fb) => list.find(c => re.test(c)) || fb || list[list
 // Which ledger category a loan movement goes to, when the user also records it as an entry.
 function loanEntryKind(l, isPay) {
   const out = (l.dir === "lent") !== !!isPay; // lending out, or repaying what you borrowed = money leaves you
-  return out ? { k: "e", c: guessCat(S.exp, isPay ? /loan.*pay|due pay|emi/i : /lend|giving loan|loan giv/i) } : { k: "i", c: guessCat(S.inc, isPay ? /borrower|debtor|repaid|loan.*back/i : /loan rec|borrow/i) };
+  return out ? { k: "e", c: guessCat(S.exp, isPay ? /loan.*pay|due pay|emi|ইএমআই|লোন/i : /lend|giving loan|loan giv|ধার দেওয়া/i) } : { k: "i", c: guessCat(S.inc, isPay ? /borrower|debtor|repaid|loan.*back|ধার ফেরত/i : /loan rec|borrow|লোন পাওয়া/i) };
 }
 function renderLoans() {
   const el = $("#pLoans"); const open = S.loans.filter(l => loanLeft(l) > 0), done = S.loans.filter(l => loanLeft(l) <= 0);
@@ -1129,7 +1327,7 @@ function renderGoals() {
 function goalView(g) {
   const sv = goalSaved(g), left = goalLeft(g), pct = g.a ? Math.min(100, sv / g.a * 100) : 0; const [pace, cls] = goalPace(g);
   $("#sheet").innerHTML = `<h2>${esc(g.n)}</h2><div class="form">
-    <div class="sum2"><div><div class="l">Saved</div><div class="v num" style="color:var(--in)">${money(sv)}</div><div class="l">of ${money(g.a)}</div></div><div><div class="l">${left > 0 ? "Still to save" : "Goal"}</div><div class="v num">${left > 0 ? money(left) : "Reached"}</div><div class="l">${g.by ? "By " + esc(fmtDay(g.by)) : "No target date"}</div></div></div>
+    <div class="sum2"><div><div class="l">${LANG === "bn" ? "সঞ্চয়" : "Saved"}</div><div class="v num" style="color:var(--in)">${money(sv)}</div><div class="l">of ${money(g.a)}</div></div><div><div class="l">${left > 0 ? "Still to save" : "Goal"}</div><div class="v num">${left > 0 ? money(left) : "Reached"}</div><div class="l">${g.by ? "By " + esc(fmtDay(g.by)) : "No target date"}</div></div></div>
     <div class="bar" style="height:10px;border-radius:5px;margin:0"><i class="goal" style="width:${pct.toFixed(1)}%"></i></div>
     ${pace && left > 0 ? `<p style="margin:0${cls === "late" ? ";color:var(--out)" : ""}">${esc(pace)}.</p>` : ""}
     <div><div style="font-weight:600;margin-bottom:4px">History</div>${g.adds.length ? `<ul class="pays">${g.adds.slice().sort((a, b) => a.d < b.d ? 1 : -1).map(c => `<li><span>${esc(fmtDay(c.d))}</span><span class="num${c.a < 0 ? " neg" : ""}">${c.a < 0 ? "−" + money(-c.a) : money(c.a)} <button type="button" class="lnk" data-dc="${esc(c.id)}" aria-label="Remove" style="margin-left:6px;text-decoration:none;color:var(--mute)">×</button></span></li>`).join("")}</ul>` : `<p class="help" style="margin:0">Nothing saved yet.</p>`}</div>
@@ -1164,7 +1362,7 @@ function goalEditor(g) {
 // as a transfer when the money moves between two accounts, otherwise as a savings expense.
 function saveEditor(g, out) {
   const t = today(), sv = goalSaved(g), left = goalLeft(g); const two = S.accts.length >= 2; const last = localStorage.getItem("cashlane-lastacc");
-  const savCat = guessCat(S.exp, /saving|dps|invest|deposit/i);
+  const savCat = guessCat(S.exp, /saving|dps|invest|deposit|সঞ্চয়|বিনিয়োগ|ডিপিএস/i);
   $("#sheet").innerHTML = `<h2>${out ? "Take money out of " : "Add to "}${esc(g.n)}</h2><form class="form" id="saveF" novalidate>
     <p class="help" style="margin:0;font-size:14px">${out ? `${money(sv)} saved.` : left > 0 ? `${money(left)} still to save.` : "Goal reached. You can still add more."}</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px"><label class="fld">Amount<input type="text" inputmode="decimal" id="s_a" placeholder="0"></label><label class="fld">Date<input type="date" id="s_d" value="${t}"></label></div>
@@ -1275,7 +1473,7 @@ function heroMonth(k, m) {
       <div class="main"><div class="l">Balance in hand</div><div class="v num">${money(bal)}</div><div class="s">${isCur ? "Safe to spend " + safe + " a day" : esc(safe)}</div></div>
       <div><div class="l">Income</div><div class="v num">${money(m.inc)}</div><div class="s">Opening ${money(m.open)}</div></div>
       <div><div class="l">Expense</div><div class="v num">${money(m.exp)}</div><div class="s">${ch === null ? "&nbsp;" : (ch > 0 ? "▲ " : "▼ ") + Math.abs(ch) + "% vs " + mName(addM(k, -1), true).slice(0, 3)}</div></div>
-      <div><div class="l">Saved</div><div class="v num">${rate}</div><div class="s">of income</div></div>
+      <div><div class="l">${LANG === "bn" ? "সঞ্চয়" : "Saved"}</div><div class="v num">${rate}</div><div class="s">of income</div></div>
     </div>`;
   $("#pm").onclick = () => { V.m = addM(V.m, -1); V.cat = null; render(); };
   $("#nm").onclick = () => { V.m = addM(V.m, 1); V.cat = null; render(); };
@@ -1383,7 +1581,7 @@ function renderYear() {
       <div class="main"><div class="l">Balance now</div><div class="v num">${money(D.end)}</div><div class="s">all entries to date</div></div>
       <div><div class="l">Income</div><div class="v num">${money(tI)}</div><div class="s">${used ? money(Math.round(tI / used)) + " a month" : "&nbsp;"}</div></div>
       <div><div class="l">Expense</div><div class="v num">${money(tE)}</div><div class="s">${used ? money(Math.round(tE / used)) + " a month" : "&nbsp;"}</div></div>
-      <div><div class="l">Saved</div><div class="v num">${tI ? Math.round((tI - tE) / tI * 100) + "%" : "–"}</div><div class="s">of income</div></div>
+      <div><div class="l">${LANG === "bn" ? "সঞ্চয়" : "Saved"}</div><div class="v num">${tI ? Math.round((tI - tE) / tI * 100) + "%" : "–"}</div><div class="s">of income</div></div>
     </div>`;
   $("#py").onclick = () => { V.fy = addM(V.fy, -12); render(); };
   $("#ny").onclick = () => { V.fy = addM(V.fy, 12); render(); };
@@ -2117,6 +2315,8 @@ $("#brand").onclick = e => { e.preventDefault(); close(); V.m = today().slice(0,
 const roB = new ResizeObserver(() => V.view === "month" && drawBal()); roB.observe($("#balFig"));
 const roY = new ResizeObserver(() => V.view === "year" && V.fy && renderYear()); roY.observe($("#yFig"));
 bindSettings();
+$("#sLang").value = LANG; $("#sLang").onchange = e => setLang(e.target.value);
+bnStart();
 const authQ = takeAuthHash();
 lockBoot();
 route();
