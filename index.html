@@ -212,6 +212,16 @@ button.irow:hover{background:var(--zone)}
 .urow .t1{font-weight:600}
 .urow .t2{font-size:13px;color:var(--mute)}
 .urow .acts{display:flex;gap:6px;align-items:center}
+.bar{height:6px;border-radius:3px;background:var(--zone);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--in)}
+.bar i.owe{background:var(--out)}
+.sum2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}
+.sum2>div{background:var(--zone);border-radius:12px;padding:10px 12px}
+.sum2 .l{font-size:13px;color:var(--mute)}
+.sum2 .v{font:600 20px/1.2 "Space Grotesk",sans-serif}
+.pays{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.pays li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pays li:last-child{border-bottom:0}
 .chk{display:flex!important;align-items:center;gap:10px;font-size:15px;font-weight:500;min-height:40px}
 .chk input{width:20px;height:20px;accent-color:var(--co);margin:0}
 /* notes */
@@ -341,6 +351,7 @@ nav.navb{display:none}
     <div class="plan">
       <div class="panel" id="pAccts"></div>
       <div class="panel" id="pBills"></div>
+      <div class="panel" id="pLoans"></div>
     </div>
   </section>
 
@@ -421,7 +432,7 @@ nav.navb{display:none}
 
 <script>
 {
-const VERSION = "1.6.0";
+const VERSION = "1.7.0";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
@@ -447,7 +458,7 @@ function blank() {
   const t = today();
   return { v: 1, sample: false, updated: 0, seq: 0,
     settings: { cur: "BDT", sym: "৳", group: "intl", opening: 0, openDate: t.slice(0, 8) + "01", large: 2000, low: 1000, yearStart: 1, name: "Cashlane" },
-    exp: DEF_EXP.slice(), inc: DEF_INC.slice(), budgets: {}, tx: [], notes: [], accts: [], rec: [] };
+    exp: DEF_EXP.slice(), inc: DEF_INC.slice(), budgets: {}, tx: [], notes: [], accts: [], rec: [], loans: [] };
 }
 function sample() {
   const s = blank(); s.sample = true;
@@ -482,6 +493,8 @@ function sample() {
   }
   s.rec = [{ id: "r-rent", k: "e", c: "House Rent", a: 18000, n: "Flat rent", ac: "a-bank", day: 3, mode: "remind", start: prev, done: { [prev]: "x", [cur]: "x" } },
     { id: "r-net", k: "e", c: "Utility Bills", a: null, n: "Internet bill", ac: "a-bkash", day: Math.min(28, t.getDate() + 3), mode: "remind", start: cur, done: {} }];
+  s.loans = [{ id: "l-1", p: "Rahim", dir: "lent", a: 5000, d: prev + "-10", due: ymd(new Date(Date.now() + 5 * 864e5)), n: "For his bike repair", pays: [{ id: "p1", d: prev + "-28", a: 2000 }] },
+    { id: "l-2", p: "Office credit union", dir: "borrowed", a: 30000, d: prev + "-01", due: "", n: "Personal loan", pays: [{ id: "p2", d: cur + "-01", a: 5000 }] }];
   s.accts = [{ id: "a-bank", n: "City Bank", t: "bank", open: 10000 }, { id: "a-bkash", n: "bKash", t: "wallet", open: 1500 }, { id: "a-cash", n: "Cash", t: "cash", open: 1000 }];
   const toBank = /Salary|Freelance|Consultation|Rent|Utility|Savings|Loan|Subscriptions|Shopping/;
   s.tx.forEach(x => { if (x.k !== "t") x.ac = toBank.test(x.c) ? "a-bank" : x.c === "Mobile Recharge" || rnd() > .5 ? "a-bkash" : "a-cash"; });
@@ -497,6 +510,7 @@ function fix(s) {
   s.notes = Array.isArray(s.notes) ? s.notes.filter(n => n && n.id) : [];
   s.accts = Array.isArray(s.accts) ? s.accts.filter(a => a && a.id) : [];
   s.rec = Array.isArray(s.rec) ? s.rec.filter(r => r && r.id).map(r => ({ ...r, done: r.done || {} })) : [];
+  s.loans = Array.isArray(s.loans) ? s.loans.filter(l => l && l.id).map(l => ({ ...l, pays: Array.isArray(l.pays) ? l.pays : [] })) : [];
   return s;
 }
 S = fix(loadLocal() || sample());
@@ -798,7 +812,7 @@ function renderMonthAccts() {
   if ($("#mMove")) $("#mMove").onclick = () => editor(null, { k: "t" });
 }
 function renderPlan() {
-  $("#hero").innerHTML = `<div><h1 style="font-size:clamp(26px,5vw,40px)">Plan</h1><p class="finding" style="margin-top:10px">Your accounts, bills and repeating payments.</p></div>`;
+  $("#hero").innerHTML = `<div><h1 style="font-size:clamp(26px,5vw,40px)">Plan</h1><p class="finding" style="margin-top:10px">Your accounts, bills, loans and goals.</p></div>`;
   const el = $("#pAccts"); const n = S.accts.length;
   const total = Object.values(D.ab).reduce((x, y) => x + y, 0);
   el.innerHTML = `<div class="acct-top" style="margin-bottom:10px"><span class="acct-ic">${PLAN_IC}</span><div><h2>Accounts</h2><p>${n ? `${n} ${n === 1 ? "account" : "accounts"} · balance now` : "Banks, mobile wallets and cash"}</p></div></div>
@@ -808,7 +822,7 @@ function renderPlan() {
   el.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => accEditor(S.accts.find(a => a.id === b.dataset.acc)));
   $("#pAddAcc").onclick = () => accEditor(null);
   if ($("#pMove")) $("#pMove").onclick = () => editor(null, { k: "t" });
-  renderBills();
+  renderBills(); renderLoans();
 }
 const PLAN_IC = `<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2M7 6V4h10v2"/></svg>`;
 function accEditor(a) {
@@ -872,9 +886,12 @@ function upcoming() {
 function dueText(u) { const t = today(); if (u.d === t) return ["Due today", "due"]; const days = Math.round((new Date(u.d) - new Date(t)) / 864e5); return days < 0 ? [`${-days} ${days === -1 ? "day" : "days"} late`, "late"] : [`Due in ${days} ${days === 1 ? "day" : "days"}`, "due"]; }
 function renderUpcoming() {
   const el = $("#upcoming"); const list = V.view === "month" ? upcoming() : [];
-  if (!list.length) { el.innerHTML = ""; return; }
-  el.innerHTML = `<div class="upc"><div class="panel"><div class="ph" style="margin:0"><h2 style="font-size:18px;margin:0">Bills to pay</h2><small><a href="#plan" style="color:var(--co);font-weight:600;text-decoration:none">All repeating</a></small></div>${list.map((u, i) => { const [tx, cls] = dueText(u); return `<div class="urow"><span><div class="t1">${esc(recName(u.r))}<span class="pill ${cls}">${tx}</span></div><div class="t2">${esc(fmtDay(u.d))}${u.r.a != null ? " · " + money(u.r.a) : ""}${u.r.ac ? " · " + esc(accName(u.r.ac)) : ""}</div></span><span class="acts"><button class="btn sm" data-skip="${i}">Skip</button><button class="btn p sm" data-add="${i}">${u.r.k === "i" ? "Received" : "Paid"}</button></span></div>`; }).join("")}</div></div>`;
+  const soon = ymd(new Date(Date.now() + 7 * 864e5)); const dues = V.view === "month" ? S.loans.filter(l => l.due && l.due <= soon && loanLeft(l) > 0).sort((a, b) => a.due < b.due ? -1 : 1) : [];
+  if (!list.length && !dues.length) { el.innerHTML = ""; return; }
+  const dueRows = dues.map(l => { const [tx, cls] = dueText({ d: l.due }); return `<div class="urow"><span><div class="t1">${esc(l.dir === "lent" ? l.p + " owes you" : "You owe " + l.p)}<span class="pill ${cls}">${tx}</span></div><div class="t2">${money(loanLeft(l))} left of ${money(l.a)}</div></span><span class="acts"><button class="btn p sm" data-loan="${esc(l.id)}">Record payment</button></span></div>`; }).join("");
+  el.innerHTML = `<div class="upc"><div class="panel"><div class="ph" style="margin:0"><h2 style="font-size:18px;margin:0">Coming up</h2><small><a href="#plan" style="color:var(--co);font-weight:600;text-decoration:none">See all</a></small></div>${dueRows}${list.map((u, i) => { const [tx, cls] = dueText(u); return `<div class="urow"><span><div class="t1">${esc(recName(u.r))}<span class="pill ${cls}">${tx}</span></div><div class="t2">${esc(fmtDay(u.d))}${u.r.a != null ? " · " + money(u.r.a) : ""}${u.r.ac ? " · " + esc(accName(u.r.ac)) : ""}</div></span><span class="acts"><button class="btn sm" data-skip="${i}">Skip</button><button class="btn p sm" data-add="${i}">${u.r.k === "i" ? "Received" : "Paid"}</button></span></div>`; }).join("")}</div></div>`;
   el.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const u = list[b.dataset.add]; editor(null, { k: u.r.k, d: u.d > today() ? today() : u.d, c: u.r.c, a: u.r.a, n: u.r.n, ac: u.r.ac, rec: u.r.id, month: u.m }); });
+  el.querySelectorAll("[data-loan]").forEach(b => b.onclick = () => payEditor(S.loans.find(l => l.id === b.dataset.loan)));
   el.querySelectorAll("[data-skip]").forEach(b => b.onclick = () => { const u = list[b.dataset.skip]; u.r.done[u.m] = "skip"; save([]); render(); toast("Skipped for " + mName(u.m), () => { delete u.r.done[u.m]; save([]); render(); }); });
 }
 function renderBills() {
@@ -923,6 +940,87 @@ function recEditor(r) {
   };
   const grab = () => { r.n = $("#r_n").value.trim(); r.c = $("#r_c").value; r.day = Number($("#r_d").value); const v = evalAmt($("#r_a").value); r.a = v; r.ac = $("#r_ac") ? $("#r_ac").value || null : r.ac; r.mode = ($("#recF").querySelector("input[name=r_m]:checked") || {}).value || "remind"; };
   draw(); open();
+}
+
+
+// ---------- loans and dues: money lent or borrowed, per person, with payments ----------
+const loanPaid = l => l.pays.reduce((x, p) => x + (Number(p.a) || 0), 0);
+const loanLeft = l => Math.max(0, Math.round(((Number(l.a) || 0) - loanPaid(l)) * 100) / 100);
+const guessCat = (list, re, fb) => list.find(c => re.test(c)) || fb || list[list.length - 1];
+// Which ledger category a loan movement goes to, when the user also records it as an entry.
+function loanEntryKind(l, isPay) {
+  const out = (l.dir === "lent") !== !!isPay; // lending out, or repaying what you borrowed = money leaves you
+  return out ? { k: "e", c: guessCat(S.exp, isPay ? /loan.*pay|due pay|emi/i : /lend|giving loan|loan giv/i) } : { k: "i", c: guessCat(S.inc, isPay ? /borrower|debtor|repaid|loan.*back/i : /loan rec|borrow/i) };
+}
+function renderLoans() {
+  const el = $("#pLoans"); const open = S.loans.filter(l => loanLeft(l) > 0), done = S.loans.filter(l => loanLeft(l) <= 0);
+  const owedToMe = open.filter(l => l.dir === "lent").reduce((x, l) => x + loanLeft(l), 0), iOwe = open.filter(l => l.dir === "borrowed").reduce((x, l) => x + loanLeft(l), 0);
+  const row = l => { const left = loanLeft(l), pct = l.a ? Math.min(100, loanPaid(l) / l.a * 100) : 0; const [dt, cls] = l.due && left > 0 ? dueText({ d: l.due }) : ["", ""];
+    return `<button type="button" class="irow" data-loan="${esc(l.id)}"><span class="ic ${l.dir === "lent" ? "cash" : "wallet"}" aria-hidden="true">${esc((l.p[0] || "?").toUpperCase())}</span><span><div class="t1">${esc(l.p)}</div><div class="t2">${l.dir === "lent" ? "You lent" : "You borrowed"} ${money(l.a)}${left <= 0 ? " · settled" : ""}</div>${dt && (cls === "late" || l.due <= ymd(new Date(Date.now() + 14 * 864e5))) ? `<div style="margin-top:3px"><span class="pill ${cls}" style="margin:0">${dt}</span></div>` : l.due && left > 0 ? `<div class="t2">Due ${esc(fmtDay(l.due))}</div>` : ""}<div class="bar"><i class="${l.dir === "lent" ? "" : "owe"}" style="width:${pct.toFixed(1)}%"></i></div></span><span class="v num ${left > 0 && l.dir === "borrowed" ? "neg" : ""}">${left > 0 ? money(left) + "<small>left</small>" : "✓"}</span></button>`; };
+  el.innerHTML = `<div class="acct-top" style="margin-bottom:10px"><span class="acct-ic"><svg viewBox="0 0 24 24"><path d="M7 10h10M7 14h6"/><path d="M4 5h16v14H4z"/></svg></span><div><h2>Loans and dues</h2><p>${S.loans.length ? `${open.length} open${done.length ? ` · ${done.length} settled` : ""}` : "Money you lent or borrowed"}</p></div></div>
+    ${S.loans.length ? `<div class="sum2"><div><div class="l">Others owe you</div><div class="v num" style="color:var(--in)">${money(owedToMe)}</div></div><div><div class="l">You owe</div><div class="v num" style="color:var(--out)">${money(iOwe)}</div></div></div><div class="ilist">${open.map(row).join("")}${done.length ? `<details style="margin-top:6px"><summary style="cursor:pointer;color:var(--mute);font-size:14px;padding:8px 0">Settled (${done.length})</summary>${done.map(row).join("")}</details>` : ""}</div>`
+      : `<p class="pempty">Keep track of money you lent to friends or family, and loans you are paying back. Record each payment and see what's left.</p>`}
+    <div class="acts-row" style="margin-top:10px"><button class="btn p" id="pAddLoan">Add loan</button></div>`;
+  el.querySelectorAll("[data-loan]").forEach(b => b.onclick = () => loanView(S.loans.find(l => l.id === b.dataset.loan)));
+  $("#pAddLoan").onclick = () => loanEditor(null);
+}
+const acSelect = (id, sel) => S.accts.length ? `<label class="fld">Account<select id="${id}"><option value="">No account</option>${S.accts.map(a => `<option value="${esc(a.id)}"${a.id === sel ? " selected" : ""}>${esc(a.n)}</option>`).join("")}</select></label>` : "";
+function loanView(l) {
+  const left = loanLeft(l);
+  $("#sheet").innerHTML = `<h2>${esc(l.p)}</h2><div class="form">
+    <div class="sum2"><div><div class="l">${l.dir === "lent" ? "You lent" : "You borrowed"}</div><div class="v num">${money(l.a)}</div><div class="l">${esc(fmtDay(l.d))}</div></div><div><div class="l">Left to ${l.dir === "lent" ? "get back" : "pay"}</div><div class="v num" style="color:${left > 0 ? (l.dir === "lent" ? "var(--in)" : "var(--out)") : "var(--mute)"}">${left > 0 ? money(left) : "Settled"}</div><div class="l">${l.due ? "Due " + esc(fmtDay(l.due)) : "No due date"}</div></div></div>
+    ${l.n ? `<p style="margin:0">${esc(l.n)}</p>` : ""}
+    <div><div style="font-weight:600;margin-bottom:4px">Payments</div>${l.pays.length ? `<ul class="pays">${l.pays.slice().sort((a, b) => a.d < b.d ? -1 : 1).map(p => `<li><span>${esc(fmtDay(p.d))}</span><span class="num">${money(p.a)} <button type="button" class="lnk" data-dp="${esc(p.id)}" aria-label="Remove payment" style="margin-left:6px;text-decoration:none;color:var(--mute)">×</button></span></li>`).join("")}</ul>` : `<p class="help" style="margin:0">No payments yet.</p>`}</div>
+    <div class="acts-row"><button type="button" class="btn d" id="lDel">Delete</button><button type="button" class="btn" id="lEdit">Edit</button><span class="sp"></span>${left > 0 ? `<button type="button" class="btn p" id="lPay">Record payment</button>` : `<button type="button" class="btn" id="aN">Close</button>`}</div></div>`;
+  open();
+  if ($("#aN")) $("#aN").onclick = close;
+  $("#lEdit").onclick = () => loanEditor(l);
+  if ($("#lPay")) $("#lPay").onclick = () => payEditor(l);
+  $("#lDel").onclick = async () => { if (!await ask("Delete this loan?", `<p style="margin:0">The loan with ${esc(l.p)} and its payment history will be removed. Entries you added to your ledger stay.</p>`, "Delete", true)) return; S.loans = S.loans.filter(x => x.id !== l.id); save([]); render(); toast("Loan deleted"); };
+  $("#sheet").querySelectorAll("[data-dp]").forEach(b => b.onclick = () => { l.pays = l.pays.filter(p => p.id !== b.dataset.dp); save([]); render(); loanView(l); });
+}
+function loanEditor(l) {
+  const isNew = !l; const t = today();
+  l = l || { id: "", p: "", dir: "lent", a: "", d: t, due: "", n: "", pays: [] };
+  $("#sheet").innerHTML = `<h2>${isNew ? "Add loan" : "Edit loan"}</h2><form class="form" id="loanF" novalidate>
+    <div class="seg" role="group" style="width:100%"><button type="button" data-ld="lent" aria-pressed="${l.dir === "lent"}" style="flex:1">I lent money</button><button type="button" data-ld="borrowed" aria-pressed="${l.dir === "borrowed"}" style="flex:1">I borrowed</button></div>
+    <label class="fld">Person or lender<input type="text" id="l_p" maxlength="60" placeholder="e.g. Rahim, City Bank car loan" value="${esc(l.p)}"></label>
+    <label class="fld">Amount<input type="text" inputmode="decimal" id="l_a" placeholder="0" value="${l.a === "" ? "" : esc(l.a)}"></label>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px"><label class="fld">Date<input type="date" id="l_d" value="${esc(l.d)}"></label><label class="fld">Due date (optional)<input type="date" id="l_due" value="${esc(l.due || "")}"></label></div>
+    <label class="fld">Note<input type="text" id="l_n" maxlength="140" placeholder="Optional" value="${esc(l.n)}"></label>
+    ${isNew ? `<label class="chk"><input type="checkbox" id="l_led">Also add it to my entries</label>${acSelect("l_ac", localStorage.getItem("cashlane-lastacc"))}` : ""}
+    <p class="err" id="loanErr" role="alert"></p>
+    <div class="acts-row"><span class="sp"></span><button type="button" class="btn" id="aN">Cancel</button><button class="btn p">Save</button></div></form>`;
+  open(); let dir = l.dir;
+  $("#sheet").querySelectorAll("[data-ld]").forEach(b => b.onclick = () => { dir = b.dataset.ld; $("#sheet").querySelectorAll("[data-ld]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  $("#aN").onclick = close;
+  $("#loanF").onsubmit = e => {
+    e.preventDefault(); const p = $("#l_p").value.trim(), a = evalAmt($("#l_a").value), d = $("#l_d").value || t, err = $("#loanErr");
+    if (!p) { err.textContent = "Who is it with?"; return $("#l_p").focus(); }
+    if (!a || Number.isNaN(a) || a <= 0) { err.textContent = "Enter the amount."; return $("#l_a").focus(); }
+    const rec = { id: l.id || "l" + uid(), p, dir, a, d, due: $("#l_due").value || "", n: $("#l_n").value.trim(), pays: l.pays };
+    if (isNew) { S.loans.push(rec); if ($("#l_led").checked) { const { k, c } = loanEntryKind(rec, false); const tx = { id: uid(), d, k, c, a, n: (dir === "lent" ? "Lent to " : "Borrowed from ") + p, o: ++S.seq }; const ac = $("#l_ac") && $("#l_ac").value; if (ac) tx.ac = ac; S.tx.push(tx); } }
+    else Object.assign(S.loans.find(x => x.id === l.id), rec);
+    save(["m-" + mkey(d)]); close(); render(); toast(isNew ? "Loan added" : "Saved");
+  };
+}
+function payEditor(l) {
+  const left = loanLeft(l); const t = today();
+  $("#sheet").innerHTML = `<h2>${l.dir === "lent" ? "Money back from " : "Payment to "}${esc(l.p)}</h2><form class="form" id="payF" novalidate>
+    <p class="help" style="margin:0;font-size:14px">${money(left)} left of ${money(l.a)}.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px"><label class="fld">Amount<input type="text" inputmode="decimal" id="p_a" value="${left}"></label><label class="fld">Date<input type="date" id="p_d" value="${t}"></label></div>
+    <label class="chk"><input type="checkbox" id="p_led" checked>Also add it to my entries</label>${acSelect("p_ac", localStorage.getItem("cashlane-lastacc"))}
+    <p class="err" id="payErr" role="alert"></p>
+    <div class="acts-row"><span class="sp"></span><button type="button" class="btn" id="aN">Cancel</button><button class="btn p">Save payment</button></div></form>`;
+  open(); $("#aN").onclick = close;
+  $("#payF").onsubmit = e => {
+    e.preventDefault(); const a = evalAmt($("#p_a").value), d = $("#p_d").value || t;
+    if (!a || Number.isNaN(a) || a <= 0) { $("#payErr").textContent = "Enter the amount."; return; }
+    if (a > left + 0.001) { $("#payErr").textContent = `That's more than the ${money(left)} left.`; return; }
+    l.pays.push({ id: "p" + uid(), d, a });
+    if ($("#p_led").checked) { const { k, c } = loanEntryKind(l, true); const tx = { id: uid(), d, k, c, a, n: (l.dir === "lent" ? "Repaid by " : "Repaid to ") + l.p, o: ++S.seq }; const ac = $("#p_ac") && $("#p_ac").value; if (ac) tx.ac = ac; S.tx.push(tx); }
+    save(["m-" + mkey(d)]); close(); render(); toast(loanLeft(l) <= 0 ? `Settled with ${l.p}` : `Payment saved. ${money(loanLeft(l))} left`);
+  };
 }
 
 // ---------- numbers ----------
@@ -1347,7 +1445,7 @@ function bindSettings() {
       const c = CUR.find(x => x[0] === st.cur) || CUR.find(x => x[0] === S.settings.cur) || CUR[0]; n.settings.cur = c[0]; n.settings.sym = c[1]; n.settings.group = S.settings.group;
       n.settings.opening = st.opening || 0; n.settings.openDate = st.openDate || months[0] + "-01"; n.settings.yearStart = Number(n.settings.openDate.slice(5, 7));
       if (st.large != null) n.settings.large = st.large; if (st.low != null) n.settings.low = st.low;
-      n.notes = S.sample ? [] : S.notes; n.accts = S.sample ? [] : S.accts; n.rec = S.sample ? [] : S.rec;
+      n.notes = S.sample ? [] : S.notes; n.accts = S.sample ? [] : S.accts; n.rec = S.sample ? [] : S.rec; n.loans = S.sample ? [] : S.loans;
       if (st.exp && st.exp.length) n.exp = st.exp; if (st.inc && st.inc.length) n.inc = st.inc; if (st.budgets) n.budgets = st.budgets;
       S = n; save(old);
     }
