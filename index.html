@@ -77,7 +77,7 @@ svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:none;padding:0 14px;min-height:44px;font-weight:500;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--co);color:#fff}
-input[type=text],input[type=search],input[type=date],input[type=number],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:8px 12px;font-size:16px;width:100%}
+input[type=text],input[type=search],input[type=date],input[type=number],input[type=email],input[type=password],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:8px 12px;font-size:16px;width:100%}
 textarea{min-height:140px;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:14px;background:var(--zone)}
 .chip button{border:0;background:none;width:28px;height:28px;border-radius:50%}
@@ -106,7 +106,50 @@ nav.navb{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-colum
 .btn.p{background:var(--co);border-color:var(--co);color:#fff}
 .btn.d{color:var(--out)}
 .lnk{background:none;border:0;padding:6px 0;font:inherit;font-size:14px;color:var(--co);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.err{color:var(--out);font-size:14px;margin:0;min-height:1em}
+.err{color:var(--out);font-size:14px;margin:0}
+.err:empty{display:none}
+/* sign-in */
+.auth{display:grid;gap:16px;max-width:420px;margin:0 auto;padding:4px 2px 6px}
+.auth-x{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;background:none;border-radius:10px;color:var(--mute);font-size:24px;line-height:1}
+.auth-x:hover{background:var(--zone);color:var(--ink)}
+.auth-head{display:grid;justify-items:center;text-align:center;gap:6px;padding-top:6px}
+.auth-head img{width:56px;height:56px;border-radius:16px;box-shadow:0 8px 22px rgba(18,64,224,.35);margin-bottom:6px}
+.auth-head h2{font-size:26px;margin:0}
+.auth-head p{margin:0;color:var(--mute);font-size:15px;max-width:34ch;text-wrap:balance}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--zone);border-radius:12px;padding:4px;gap:4px}
+.auth-tabs button{border:0;background:none;min-height:40px;border-radius:9px;font-weight:600;color:var(--mute)}
+.auth-tabs button[aria-selected=true]{background:light-dark(#fff,#2a3150);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:50px;border-radius:12px;border:1px solid light-dark(#c9cdd8,#3a3f4f);background:light-dark(#fff,#16192a);font-weight:600;font-size:16px;transition:background .15s,border-color .15s}
+.gbtn:hover{background:light-dark(#f5f7fb,#1d2135);border-color:light-dark(#aab0c0,#4a5068)}
+.gbtn svg{width:20px;height:20px;flex:none}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.fld{display:grid;gap:6px;font-size:14px;font-weight:600}
+.fld input{min-height:50px;border-radius:12px;padding:10px 14px;background:light-dark(#fff,#0e1222);border-color:light-dark(#c9cdd8,#2c3246);transition:border-color .15s,box-shadow .15s}
+.fld input:hover{border-color:light-dark(#aab0c0,#3d4560)}
+.fld input:focus{outline:0;border-color:var(--co);box-shadow:0 0 0 4px color-mix(in srgb,var(--co) 22%,transparent)}
+.fld .top{display:flex;justify-content:space-between;align-items:baseline}
+.pw{position:relative}
+.pw input{padding-right:72px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--co);font-weight:600;font-size:14px;padding:8px 10px;border-radius:8px}
+.pw button:hover{background:var(--zone)}
+.btn.block{width:100%;min-height:50px;border-radius:12px;font-size:16px}
+.btn.p:disabled{opacity:.6;cursor:progress}
+.fine{font-size:13px;color:var(--mute);text-align:center;margin:0;text-wrap:balance}
+.fine a{color:inherit}
+.note{display:flex;gap:10px;align-items:flex-start;background:var(--zone);border-radius:12px;padding:12px 14px;font-size:14px;margin:0}
+/* account panel */
+.acct{display:grid;gap:14px}
+.acct-top{display:flex;gap:14px;align-items:center}
+.acct-ic{width:48px;height:48px;border-radius:14px;background:color-mix(in srgb,var(--co) 14%,transparent);color:var(--co);display:grid;place-items:center;flex:none;font:700 20px "Space Grotesk",sans-serif}
+.acct-ic svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acct-top h2{margin:0 0 2px;font-size:20px}
+.acct-top p{margin:0;color:var(--mute);font-size:14px}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
+.ticks li{display:flex;gap:10px;align-items:flex-start}
+.ticks li::before{content:"";flex:none;width:20px;height:20px;margin-top:1px;border-radius:50%;background:color-mix(in srgb,var(--in) 16%,transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%2322a565' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
+.acct .acts-row{margin:0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--in);margin-right:6px;vertical-align:1px}
 .btn.sm{min-height:36px;padding:0 10px;font-weight:500}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -129,7 +172,7 @@ tfoot td{font-weight:600;border-top:2px solid var(--ink)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:0}
 .scrim{position:fixed;inset:0;background:rgba(6,9,20,.55);display:none;z-index:20;align-items:flex-end;justify-content:center}
 .scrim.on{display:flex}
-.sheet{background:var(--card);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet{position:relative;background:var(--card);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
 .sheet h2{font-size:24px;margin-bottom:14px}
 .cats{display:flex;flex-wrap:wrap;gap:6px}
 .cats button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 12px;min-height:40px;font-size:14px}
@@ -284,7 +327,7 @@ nav.navb{display:none}
 
 <script>
 {
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
@@ -408,7 +451,7 @@ let acct = null, acctT = 0, acctChain = Promise.resolve(), refreshing = null, la
 try { acct = JSON.parse(localStorage.getItem(AKEY)); if (!acct || !acct.refresh_token) acct = null; } catch (e) { acct = null; }
 const acctOn = () => !window.claude;
 function acctStore() { try { acct ? localStorage.setItem(AKEY, JSON.stringify(acct)) : localStorage.removeItem(AKEY); } catch (e) {} }
-function acctSet(j, user) { acct = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000, user: { id: (user || j.user).id, email: (user || j.user).email } }; acctStore(); }
+function acctSet(j, user) { const u = user || j.user; const prov = (u.app_metadata && u.app_metadata.providers) || []; acct = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000, user: { id: u.id, email: u.email, google: prov.includes("google") && !prov.includes("email") } }; acctStore(); }
 function friendly(e) {
   if (e instanceof TypeError || !navigator.onLine) return "Can't reach the server. Check your internet connection.";
   const m = String(e && e.message || "");
@@ -473,52 +516,75 @@ async function acctAfterSignIn() {
   if (!remote && mine) { await acctPush(); return; }
   setSync(S.sample ? "Signed in · sample data" : "Synced to your account");
 }
-function authSheet(mode, msg) {
-  const T = { in: "Sign in", up: "Create your account", reset: "Reset your password", newpw: "Choose a new password" }[mode];
-  const email = mode !== "newpw" ? `<label>Email<input type="email" id="f_email" autocomplete="username" inputmode="email" required></label>` : "";
-  const pw = mode === "in" ? `<label>Password<input type="password" id="f_pw" autocomplete="current-password" required></label>`
-    : mode === "up" || mode === "newpw" ? `<label>${mode === "up" ? "Password" : "New password"}<input type="password" id="f_pw" autocomplete="new-password" minlength="8" required><span class="help">At least 8 characters</span></label><label>Type it again<input type="password" id="f_pw2" autocomplete="new-password" required></label>` : "";
-  const lead = { in: "Sign in to see your data on any device.", up: "Your entries, categories and budgets will be saved to your account and kept in sync on every device you sign in on.", reset: "Enter your account email. We'll send you a link to choose a new password.", newpw: "" }[mode];
-  const links = mode === "in" ? `<div class="acts-row" style="justify-content:space-between"><button type="button" class="lnk" id="goReset">Forgot password?</button><button type="button" class="lnk" id="goUp">Create an account</button></div>`
-    : mode === "up" ? `<p class="help" style="margin:0">By creating an account you agree to the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>. Already have one? <button type="button" class="lnk" id="goIn">Sign in</button></p>`
-    : mode === "reset" ? `<button type="button" class="lnk" id="goIn">Back to sign in</button>` : "";
-  $("#sheet").innerHTML = `<h2>${T}</h2><form class="form" id="authF" novalidate>${lead ? `<p class="help" style="font-size:14px;margin:0">${lead}</p>` : ""}${email}${pw}<p class="err" id="authErr" role="alert">${msg ? esc(msg) : ""}</p>${links}<div class="acts-row"><span class="sp"></span><button type="button" class="btn" id="aN">Cancel</button><button class="btn p" id="aY">${{ in: "Sign in", up: "Create account", reset: "Send link", newpw: "Save password" }[mode]}</button></div></form>`;
-  open(); const first = $("#sheet").querySelector("input"); first && setTimeout(() => first.focus(), 50);
-  $("#aN").onclick = close; const go = (id, m) => { const b = $("#" + id); if (b) b.onclick = () => { const em = $("#f_email") && $("#f_email").value; authSheet(m); if (em && $("#f_email")) $("#f_email").value = em; }; };
-  go("goReset", "reset"); go("goUp", "up"); go("goIn", "in");
+const GICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+// Google sign-in shows only once it is switched on in Supabase (Authentication → Sign In / Providers → Google).
+let gOk = localStorage.getItem("cashlane-google") === "1";
+function checkProviders() { if (!acctOn()) return; fetch(SB.url + "/auth/v1/settings", { headers: { apikey: SB.key } }).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; const on = !!(j.external && j.external.google); if (on !== gOk) { gOk = on; try { localStorage.setItem("cashlane-google", on ? "1" : "0"); } catch (e) {} if (V.view === "settings") renderAcct(); } }).catch(() => {}); }
+function google() {
+  if (!navigator.onLine) { toast("You're offline. Connect to the internet to sign in"); return; }
+  location.href = SB.url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(location.origin + location.pathname);
+}
+const pwField = (id, label, ac, extra = "") => `<label class="fld"><span class="top">${label}${extra}</span><span class="pw"><input type="password" id="${id}" autocomplete="${ac}" required${ac === "new-password" ? ' minlength="8" aria-describedby="pwHint"' : ""}><button type="button" data-show="${id}" aria-label="Show password">Show</button></span>${ac === "new-password" ? '<span class="help" id="pwHint">At least 8 characters</span>' : ""}</label>`;
+function authSheet(mode, msg, keepEmail) {
+  const head = { in: ["Welcome back", "Sign in to see your money on any device."], up: ["Create your account", "Free and optional. Your entries stay in sync on every device you use."], reset: ["Reset your password", "Enter your account email and we'll send you a link to choose a new one."], newpw: ["Choose a new password", "Use at least 8 characters. You'll stay signed in."] }[mode];
+  const tabs = mode === "in" || mode === "up" ? `<div class="auth-tabs" role="tablist"><button type="button" role="tab" aria-selected="${mode === "in"}" data-go="in">Sign in</button><button type="button" role="tab" aria-selected="${mode === "up"}" data-go="up">Create account</button></div>` : "";
+  const g = (mode === "in" || mode === "up") && gOk ? `<button type="button" class="gbtn" id="gBtn">${GICON}Continue with Google</button><div class="or">or use your email</div>` : "";
+  const email = mode !== "newpw" ? `<label class="fld">Email<input type="email" id="f_email" autocomplete="username" inputmode="email" placeholder="you@example.com" required></label>` : "";
+  const pw = mode === "in" ? pwField("f_pw", "Password", "current-password", `<button type="button" class="lnk" data-go="reset" style="padding:0;font-weight:500">Forgot password?</button>`)
+    : mode === "up" || mode === "newpw" ? pwField("f_pw", mode === "up" ? "Password" : "New password", "new-password") : "";
+  const cta = { in: "Sign in", up: "Create account", reset: "Send reset link", newpw: "Save new password" }[mode];
+  const foot = mode === "up" ? `<p class="fine">By creating an account you agree to the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>`
+    : mode === "reset" ? `<p class="fine"><button type="button" class="lnk" data-go="in">Back to sign in</button></p>` : "";
+  $("#sheet").innerHTML = `<button type="button" class="auth-x" id="aN" aria-label="Close">×</button><form class="auth" id="authF" novalidate>
+    <div class="auth-head"><img src="icons/icon-192.png" alt=""><h2>${head[0]}</h2><p>${head[1]}</p></div>
+    ${tabs}${g}${email}${pw}<p class="err" id="authErr" role="alert">${msg ? esc(msg) : ""}</p>
+    <button class="btn p block" id="aY">${cta}</button>${foot}</form>`;
+  open();
+  if (keepEmail && $("#f_email")) $("#f_email").value = keepEmail;
+  const first = $("#sheet").querySelector(keepEmail ? "#f_pw, #f_email" : "#f_email, #f_pw"); first && matchMedia("(pointer:fine)").matches && setTimeout(() => first.focus(), 50);
+  $("#aN").onclick = close; if ($("#gBtn")) $("#gBtn").onclick = google;
+  $("#sheet").querySelectorAll("[data-go]").forEach(b => b.onclick = () => authSheet(b.dataset.go, "", $("#f_email") && $("#f_email").value.trim()));
+  $("#sheet").querySelectorAll("[data-show]").forEach(b => b.onclick = () => { const i = $("#" + b.dataset.show), show = i.type === "password"; i.type = show ? "text" : "password"; b.textContent = show ? "Hide" : "Show"; b.setAttribute("aria-label", show ? "Hide password" : "Show password"); });
   $("#authF").onsubmit = async ev => {
     ev.preventDefault(); const err = $("#authErr"), btn = $("#aY"); err.textContent = "";
-    const em = $("#f_email") ? $("#f_email").value.trim() : "", p1 = $("#f_pw") ? $("#f_pw").value : "", p2 = $("#f_pw2") ? $("#f_pw2").value : "";
-    if ($("#f_email") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { err.textContent = "Enter a valid email address."; return; }
-    if ((mode === "up" || mode === "newpw") && p1.length < 8) { err.textContent = "Use at least 8 characters."; return; }
-    if ((mode === "up" || mode === "newpw") && p1 !== p2) { err.textContent = "The two passwords don't match."; return; }
-    if (mode === "in" && !p1) { err.textContent = "Enter your password."; return; }
+    const em = $("#f_email") ? $("#f_email").value.trim() : "", p1 = $("#f_pw") ? $("#f_pw").value : "";
+    if ($("#f_email") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { err.textContent = "Enter a valid email address."; $("#f_email").focus(); return; }
+    if ((mode === "up" || mode === "newpw") && p1.length < 8) { err.textContent = "Use at least 8 characters for your password."; $("#f_pw").focus(); return; }
+    if (mode === "in" && !p1) { err.textContent = "Enter your password."; $("#f_pw").focus(); return; }
     const back = location.origin + location.pathname;
     btn.disabled = true; const old = btn.textContent; btn.textContent = "Please wait…";
+    const done = (t, body) => { $("#sheet").innerHTML = `<button type="button" class="auth-x" id="aN" aria-label="Close">×</button><div class="auth"><div class="auth-head"><img src="icons/icon-192.png" alt=""><h2>${t}</h2><p>${body}</p></div><button class="btn p block" id="aOk">OK</button></div>`; $("#aN").onclick = close; $("#aOk").onclick = close; };
     try {
       if (mode === "in") { const j = await sb("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email: em, password: p1 }) }, false); acctSet(j); close(); toast("Signed in as " + acct.user.email); renderAcct(); await acctAfterSignIn(); }
       else if (mode === "up") { const j = await sb("/auth/v1/signup?redirect_to=" + encodeURIComponent(back), { method: "POST", body: JSON.stringify({ email: em, password: p1 }) }, false);
         if (j && j.access_token) { acctSet(j); close(); toast("Account created"); renderAcct(); await acctAfterSignIn(); }
-        else { $("#sheet").innerHTML = `<h2>Check your email</h2><div class="form"><p style="margin:0">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish creating your account. Then you're signed in.</p><p class="help" style="margin:0">No email after a few minutes? Check spam, or try signing in: if you already have an account, use Forgot password.</p><div class="acts-row"><span class="sp"></span><button class="btn p" id="aN">OK</button></div></div>`; $("#aN").onclick = close; } }
+        else done("Check your email", `We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device and you'll be signed in.<br><br><span style="font-size:14px">Nothing after a few minutes? Check your spam folder. If you already have an account, sign in instead.</span>`); }
       else if (mode === "reset") { await sb("/auth/v1/recover?redirect_to=" + encodeURIComponent(back), { method: "POST", body: JSON.stringify({ email: em }) }, false);
-        $("#sheet").innerHTML = `<h2>Check your email</h2><div class="form"><p style="margin:0">If <b>${esc(em)}</b> has a Cashlane account, a link to choose a new password is on its way. Open it on this device.</p><div class="acts-row"><span class="sp"></span><button class="btn p" id="aN">OK</button></div></div>`; $("#aN").onclick = close; }
+        done("Check your email", `If <b>${esc(em)}</b> has a Cashlane account, a link to choose a new password is on its way. Open it on this device.`); }
       else if (mode === "newpw") { await sb("/auth/v1/user", { method: "PUT", body: JSON.stringify({ password: p1 }) }); close(); toast("Password changed"); }
     } catch (e) { err.textContent = friendly(e); btn.disabled = false; btn.textContent = old; }
   };
 }
+const CLOUD = `<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v5m-2.2-2.2L12 16l2.2-2.2"/></svg>`;
 function renderAcct() {
   const el = $("#acctPanel"); if (!el) return; el.hidden = !acctOn(); if (el.hidden) return;
   if (!acct) {
-    el.innerHTML = `<h2>Sign in &amp; sync</h2><p class="help" style="font-size:14px;margin:0 0 12px">Optional. With an account, your data is saved online and you see the same entries on your phone and computer. Without one, everything stays on this device.</p><div class="acts-row"><button class="btn p" id="aIn">Sign in</button><button class="btn" id="aUp">Create account</button></div>`;
+    el.innerHTML = `<div class="acct"><div class="acct-top"><span class="acct-ic">${CLOUD}</span><div><h2>Sync across your devices</h2><p>Optional and free</p></div></div>
+      <ul class="ticks"><li>The same entries on your phone and computer</li><li>Nothing lost if you change or lose your phone</li><li>Private: only you can see your data</li></ul>
+      ${gOk ? `<button type="button" class="gbtn" id="aG">${GICON}Continue with Google</button>` : ""}
+      <div class="acts-row"><button class="btn ${gOk ? "" : "p "}" id="aIn" style="flex:1">Sign in with email</button><button class="btn" id="aUp" style="flex:1">Create account</button></div>
+      <p class="help" style="margin:0">Without an account, everything stays on this device.</p></div>`;
+    if ($("#aG")) $("#aG").onclick = google;
     $("#aIn").onclick = () => authSheet("in"); $("#aUp").onclick = () => authSheet("up");
     $("#dataNote").textContent = "Your data never leaves your device unless you export it or sign in.";
   } else {
-    const ls = synced();
-    el.innerHTML = `<h2>Your account</h2><p style="margin:0 0 4px">Signed in as <b>${esc(acct.user.email)}</b></p><p class="help" style="font-size:14px;margin:0 0 12px">Changes are saved to your account automatically.${ls ? " Last synced " + esc(new Date(ls).toLocaleString()) + "." : ""}</p>
-      <div class="acts-row"><button class="btn" id="aSync">Sync now</button><button class="btn" id="aPw">Change password</button><button class="btn" id="aOut">Sign out</button></div>
-      <div class="acts-row" style="margin-top:6px"><button class="btn d" id="aDel">Delete account</button></div>`;
+    const ls = synced(), em = acct.user.email || "";
+    el.innerHTML = `<div class="acct"><div class="acct-top"><span class="acct-ic" aria-hidden="true">${esc((em[0] || "?").toUpperCase())}</span><div style="min-width:0"><h2>Your account</h2><p style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(em)}</p></div></div>
+      <p class="note"><span><span class="dot"></span>Changes save to your account automatically.${ls ? " Last synced " + esc(new Date(ls).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })) + "." : ""}</span></p>
+      <div class="acts-row"><button class="btn" id="aSync">Sync now</button>${acct.user.google ? "" : `<button class="btn" id="aPw">Change password</button>`}<button class="btn" id="aOut">Sign out</button></div>
+      <div class="acts-row"><button class="btn d" id="aDel">Delete account</button></div></div>`;
     $("#aSync").onclick = async () => { await acctSync(); renderAcct(); toast($("#sync").textContent); };
-    $("#aPw").onclick = () => authSheet("newpw");
+    if ($("#aPw")) $("#aPw").onclick = () => authSheet("newpw");
     $("#aOut").onclick = signOut; $("#aDel").onclick = deleteAcct;
     $("#dataNote").textContent = "Your data is saved on this device and in your Cashlane account.";
   }
@@ -1102,7 +1168,7 @@ bindSettings();
 const authQ = takeAuthHash();
 route();
 cloudInit();
-acctBoot(authQ);
+acctBoot(authQ); checkProviders();
 window.MM = { get state() { return S; }, parseSheet, importRows, monthStats: k => { derive(); return monthStats(k); }, reset: () => { S = blank(); save([]); render(); } };
 if ("serviceWorker" in navigator && location.protocol === "https:" && !window.claude) { navigator.serviceWorker.register("sw.js").catch(() => {}); }
 }
