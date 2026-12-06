@@ -283,10 +283,39 @@ nav.navb{display:none}
 .fig{min-height:300px}
 }
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
+/* app lock */
+#lock{position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:24px;overflow:auto}
+#lock[hidden]{display:none}
+.lk{width:min(320px,100%);text-align:center;display:grid;gap:18px;justify-items:center}
+.lk .lk-ic{width:56px;height:56px;border-radius:16px;background:var(--co);display:grid;place-items:center}
+.lk .lk-ic svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lk h2{margin:0;font:600 22px/1.2 "Space Grotesk",sans-serif}
+.lk p{margin:0;color:var(--mute);min-height:1.4em;font-size:15px}
+.lk p.bad{color:var(--out)}
+.dots{display:flex;gap:14px;height:16px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--co)}
+.dots i.on{background:var(--co)}
+@media(prefers-reduced-motion:no-preference){.dots.shake{animation:shake .32s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px}
+.pad button{width:72px;height:72px;border-radius:50%;border:0;background:var(--zone);color:var(--ink);font:500 26px/1 "Space Grotesk",sans-serif;display:grid;place-items:center}
+.pad button:active{background:var(--line)}
+.pad button.ghost{background:none}
+.pad button svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pad button:disabled{opacity:.4}
+.lk .lnk{background:none;border:0;color:var(--co);font-weight:600;padding:10px;min-height:44px}
 @media print{nav.navb,.fab,header .ib{display:none}}
 </style>
 </head>
 <body>
+<div id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lkT"><div class="lk">
+  <span class="lk-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+  <h2 id="lkT">Enter your PIN</h2>
+  <div class="dots" id="lkDots" aria-hidden="true"></div>
+  <p id="lkMsg" aria-live="polite"></p>
+  <div class="pad" id="lkPad"></div>
+  <button type="button" class="lnk" id="lkForgot">Forgot PIN?</button>
+</div></div>
+<script>try { if (localStorage.getItem("cashlane-lock")) document.getElementById("lock").hidden = false; } catch (e) {}</script>
 <header class="strip g">
   <div class="bar1">
     <a class="brand" id="brand" href="./" aria-label="Cashlane home">Cashlane</a>
@@ -364,6 +393,7 @@ nav.navb{display:none}
   <section class="view" id="v-settings" hidden>
     <div class="cols" style="display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start">
       <div class="panel" id="acctPanel" hidden></div>
+      <div class="panel" id="lockPanel"></div>
       <div class="panel">
         <div class="acct-top" style="margin-bottom:12px"><span class="acct-ic"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16.5h5"/></svg></span><div><h2>Notes</h2><p id="noteCount">Sticky notes for your own reminders</p></div></div>
         <p class="help" style="font-size:14px;margin:0 0 12px">Write down which bank account is for what, bills to remember or saving goals. Pin a note to see it on the home screen.</p>
@@ -434,7 +464,7 @@ nav.navb{display:none}
 
 <script>
 {
-const VERSION = "1.8.0";
+const VERSION = "1.9.0";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
@@ -1429,11 +1459,147 @@ async function onboard() {
   S = n; V.m = today().slice(0, 7); V.fy = null; save([]); if (cloud) pushAll(); render(); toast("Ready. Tap + to add your first entry");
 }
 
+// ---------- app lock: a PIN (and fingerprint or face, where the phone offers it) for this device ----------
+// The PIN is stored only as a salted PBKDF2 hash, on this device. It is a privacy screen: it stops someone
+// who picks up the phone from opening the app. It doesn't encrypt what the browser has stored.
+const LKEY = "cashlane-lock";
+const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function lockCfg() { try { return JSON.parse(localStorage.getItem(LKEY) || "null"); } catch (e) { return null; } }
+function lockStore(c) { try { c ? localStorage.setItem(LKEY, JSON.stringify(c)) : localStorage.removeItem(LKEY); } catch (e) {} }
+async function pinHash(pin, salt) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 150000 }, k, 256));
+}
+async function pinCheck(pin) { const c = lockCfg(); return !!c && await pinHash(pin, unb64(c.s)) === c.h; }
+async function bioAvailable() { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; } }
+async function bioRegister() {
+  const cr = await navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: "Cashlane" },
+    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "Cashlane on this device", displayName: "Cashlane" },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000, attestation: "none" } });
+  return b64(cr.rawId);
+}
+async function bioCheck() {
+  const c = lockCfg(); if (!c || !c.bio) return false;
+  try { await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: unb64(c.bio) }], userVerification: "required", timeout: 60000 } }); return true; }
+  catch (e) { return false; }
+}
+const BIO_IC = `<svg viewBox="0 0 24 24"><path d="M12 4a7 7 0 0 0-7 7v2M19 11a7 7 0 0 0-3-5.7M9 20c1-2 1.5-4.5 1.5-7a1.5 1.5 0 0 1 3 0c0 2-.3 4-1 6M15.5 19c.5-1.8.8-3.8.8-6a4.3 4.3 0 0 0-8.6 0v1"/></svg>`;
+const DEL_IC = `<svg viewBox="0 0 24 24"><path d="M9 6h11v12H9l-6-6z"/><path d="M13 10l4 4M17 10l-4 4"/></svg>`;
+let lockPin = "", lockFails = 0, lockWait = 0, hiddenAt = 0, lockBusy = false;
+function isLocked() { return !$("#lock").hidden; }
+function lockDraw(msg, bad) {
+  const c = lockCfg(); const n = c ? c.n : 4;
+  $("#lkDots").innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < lockPin.length ? "on" : ""}"></i>`).join("");
+  if (msg !== undefined) { $("#lkMsg").textContent = msg; $("#lkMsg").classList.toggle("bad", !!bad); }
+}
+function lockKeys() {
+  const c = lockCfg(); const wait = Date.now() < lockWait;
+  $("#lkPad").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button type="button" data-k="${d}"${wait ? " disabled" : ""}>${d}</button>`).join("")
+    + (c && c.bio ? `<button type="button" class="ghost" id="lkBio" aria-label="Use fingerprint or face">${BIO_IC}</button>` : `<span></span>`)
+    + `<button type="button" data-k="0"${wait ? " disabled" : ""}>0</button><button type="button" class="ghost" data-k="del" aria-label="Delete">${DEL_IC}</button>`;
+  $("#lkPad").querySelectorAll("[data-k]").forEach(b => b.onclick = () => lockKey(b.dataset.k));
+  if ($("#lkBio")) $("#lkBio").onclick = () => lockBio();
+}
+async function lockKey(k) {
+  const c = lockCfg(); if (!c || lockBusy || Date.now() < lockWait) return;
+  if (k === "del") { lockPin = lockPin.slice(0, -1); return lockDraw(); }
+  if (lockPin.length >= c.n) return;
+  lockPin += k; lockDraw();
+  if (lockPin.length < c.n) return;
+  lockBusy = true; const ok = await pinCheck(lockPin); lockBusy = false;
+  if (ok) return unlock();
+  lockPin = ""; lockFails++; const d = $("#lkDots"); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake");
+  if (lockFails % 5 === 0) { lockWait = Date.now() + 30000; lockKeys(); lockDraw("Too many tries. Wait 30 seconds.", true); setTimeout(() => { lockKeys(); lockDraw("Enter your PIN"); }, 30000); }
+  else lockDraw("Wrong PIN. Try again.", true);
+}
+async function lockBio(auto) { if (await bioCheck()) unlock(); else if (auto !== true) lockDraw("Use your PIN instead.", false); }
+function lockNow() {
+  if (!lockCfg()) return; close(); lockPin = ""; $("#lock").hidden = false; lockKeys(); lockDraw("");
+  document.querySelectorAll("body > :not(#lock):not(script)").forEach(e => e.inert = true);
+}
+function unlock() {
+  lockPin = ""; lockFails = 0; $("#lock").hidden = true;
+  document.querySelectorAll("body > :not(#lock):not(script)").forEach(e => e.inert = false);
+}
+document.addEventListener("keydown", e => { if (!isLocked()) return; if (/^[0-9]$/.test(e.key)) { e.preventDefault(); lockKey(e.key); } else if (e.key === "Backspace") { e.preventDefault(); lockKey("del"); } });
+document.addEventListener("visibilitychange", () => {
+  const c = lockCfg(); if (!c || isLocked()) return;
+  if (document.visibilityState === "hidden") { hiddenAt = Date.now(); if (!c.after) lockNow(); } // lock at once, so the app switcher shows the lock screen
+  else if (hiddenAt && Date.now() - hiddenAt >= (c.after || 0) * 1000) lockNow();
+});
+$("#lkForgot").onclick = () => {
+  const signed = !!localStorage.getItem(AKEY);
+  $("#lock").hidden = true; document.querySelectorAll("body > :not(#lock):not(script)").forEach(e => e.inert = false);
+  // The sheet sits under the lock screen, so hide the app behind it while the question is open.
+  document.querySelectorAll("body > :not(#lock):not(script):not(#scrim)").forEach(e => e.style.visibility = "hidden");
+  ask("Forgot your PIN?", `<p style="margin:0">The only way in is to erase Cashlane from this device and start again.</p><p style="margin:0">${signed ? "You are signed in, so your data is safe in your account. Sign in again after erasing to get it back." : "<b>Your entries on this device will be deleted.</b> If you exported a backup, you can import it afterwards."}</p>`, "Erase this device", true).then(ok => {
+    document.querySelectorAll("body > :not(#lock):not(script):not(#scrim)").forEach(e => e.style.visibility = "");
+    if (!ok) return lockNow();
+    Object.keys(localStorage).filter(k => k.startsWith("cashlane")).forEach(k => localStorage.removeItem(k));
+    location.replace(location.pathname + "#settings"); location.reload();
+  });
+};
+async function lockBoot() {
+  const c = lockCfg(); if (!c) { $("#lock").hidden = true; return; }
+  lockNow();
+  if (c.bio) setTimeout(() => lockBio(true), 300); // offer fingerprint straight away; the PIN pad stays underneath
+}
+// Settings panel and the sheets that set the PIN up.
+async function renderLock() {
+  const el = $("#lockPanel"); if (!el) return; const c = lockCfg();
+  const canBio = await bioAvailable(); const secure = !!(window.crypto && crypto.subtle);
+  el.innerHTML = `<div class="acct-top" style="margin-bottom:12px"><span class="acct-ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><div><h2>App lock</h2><p>${c ? `On · ${c.n}-digit PIN${c.bio ? " and fingerprint" : ""}` : "Off"}</p></div></div>
+    ${c ? `<div class="form">
+      <label>Lock again after<select id="lkAfter">${[[0, "Right away"], [60, "1 minute"], [300, "5 minutes"], [900, "15 minutes"]].map(([v, t]) => `<option value="${v}"${(c.after || 0) === v ? " selected" : ""}>${t}</option>`).join("")}</select><span class="help">When you leave the app and come back</span></label>
+      ${canBio ? `<label class="chk"><input type="checkbox" id="lkBioOn"${c.bio ? " checked" : ""}>Unlock with fingerprint or face</label>` : ""}
+      <div class="acts-row"><button class="btn p" id="lkLock">Lock now</button><button class="btn" id="lkChange">Change PIN</button><button class="btn d" id="lkOff">Turn off</button></div></div>`
+    : `<p class="help" style="font-size:14px;margin:0 0 12px">Ask for a PIN${canBio ? " or your fingerprint" : ""} when Cashlane opens, so no one else who picks up your phone can see your money. It applies to this device only.</p>
+      ${secure ? `<div class="acts-row"><button class="btn p" id="lkOn">Set a PIN</button></div>` : `<p class="help">App lock needs the app to be opened over https.</p>`}`}`;
+  if ($("#lkOn")) $("#lkOn").onclick = () => pinSetup(null);
+  if (!c) return;
+  $("#lkAfter").onchange = e => { const n = lockCfg(); n.after = Number(e.target.value); lockStore(n); toast("Saved"); };
+  $("#lkLock").onclick = lockNow;
+  $("#lkChange").onclick = async () => { if (await pinConfirm("Enter your current PIN")) pinSetup(lockCfg()); };
+  $("#lkOff").onclick = async () => { if (!await pinConfirm("Enter your PIN to turn the lock off")) return; lockStore(null); renderLock(); toast("App lock is off"); };
+  if ($("#lkBioOn")) $("#lkBioOn").onchange = async e => {
+    const n = lockCfg();
+    if (e.target.checked) { try { n.bio = await bioRegister(); lockStore(n); toast("Fingerprint unlock is on"); } catch (er) { e.target.checked = false; toast("Fingerprint wasn't set up"); return; } }
+    else { delete n.bio; lockStore(n); toast("Fingerprint unlock is off"); }
+    renderLock();
+  };
+}
+function pinConfirm(title) {
+  return new Promise(res => {
+    $("#sheet").innerHTML = `<h2>${esc(title)}</h2><form class="form" id="pcF" novalidate><label>PIN<input type="password" inputmode="numeric" autocomplete="off" id="pc_p" maxlength="6"></label><p class="err" id="pcErr" role="alert"></p><div class="acts-row"><span class="sp"></span><button type="button" class="btn" id="aN">Cancel</button><button class="btn p">Continue</button></div></form>`;
+    open(); setTimeout(() => $("#pc_p").focus(), 50);
+    $("#aN").onclick = () => { close(); res(false); };
+    $("#pcF").onsubmit = async e => { e.preventDefault(); if (await pinCheck($("#pc_p").value)) { close(); res(true); } else { $("#pcErr").textContent = "That PIN isn't right."; $("#pc_p").value = ""; } };
+  });
+}
+function pinSetup(old) {
+  $("#sheet").innerHTML = `<h2>${old ? "Choose a new PIN" : "Set a PIN"}</h2><form class="form" id="psF" novalidate>
+    <p class="help" style="margin:0;font-size:14px">4 to 6 digits. If you forget it, the only way back in is to erase Cashlane from this device${acct ? " and sign in again" : ", so keep a backup"}.</p>
+    <div class="two"><label>New PIN<input type="password" inputmode="numeric" autocomplete="new-password" id="ps_a" maxlength="6"></label><label>Type it again<input type="password" inputmode="numeric" autocomplete="new-password" id="ps_b" maxlength="6"></label></div>
+    <p class="err" id="psErr" role="alert"></p>
+    <div class="acts-row"><span class="sp"></span><button type="button" class="btn" id="aN">Cancel</button><button class="btn p">Save PIN</button></div></form>`;
+  open(); setTimeout(() => $("#ps_a").focus(), 50); $("#aN").onclick = close;
+  $("#psF").onsubmit = async e => {
+    e.preventDefault(); const a = $("#ps_a").value, b = $("#ps_b").value, err = $("#psErr");
+    if (!/^\d{4,6}$/.test(a)) { err.textContent = "Use 4 to 6 digits."; return $("#ps_a").focus(); }
+    if (/^(\d)\1+$/.test(a) || "0123456789".includes(a) || "9876543210".includes(a)) { err.textContent = "That PIN is easy to guess. Pick another."; return $("#ps_a").focus(); }
+    if (a !== b) { err.textContent = "The two PINs don't match."; return $("#ps_b").focus(); }
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    lockStore({ s: b64(salt), h: await pinHash(a, salt), n: a.length, after: old ? old.after || 0 : 60, bio: old ? old.bio : undefined });
+    close(); renderLock(); toast(old ? "PIN changed" : "App lock is on");
+  };
+}
+
 // ---------- settings ----------
 function renderSettings() {
   const st = S.settings;
   $("#hero").innerHTML = `<div><h1 style="font-size:clamp(26px,5vw,40px)">Settings</h1><p class="finding" style="margin-top:10px">${S.tx.length} entries · ${S.exp.length} categories · ${S.inc.length} income sources</p></div>`;
-  $("#ver").textContent = VERSION; renderAcct();
+  $("#ver").textContent = VERSION; renderAcct(); renderLock();
   const nn = S.notes.length, np = S.notes.filter(n => n.pin).length;
   $("#noteCount").textContent = nn ? `${nn} ${nn === 1 ? "note" : "notes"}${np ? ` · ${np} on the home screen` : ""}` : "Sticky notes for your own reminders";
   const cs = CUR.some(c => c[0] === st.cur) ? CUR : [[st.cur, st.sym], ...CUR];
@@ -1679,6 +1845,7 @@ const roB = new ResizeObserver(() => V.view === "month" && drawBal()); roB.obser
 const roY = new ResizeObserver(() => V.view === "year" && V.fy && renderYear()); roY.observe($("#yFig"));
 bindSettings();
 const authQ = takeAuthHash();
+lockBoot();
 route();
 cloudInit();
 acctBoot(authQ); checkProviders();
