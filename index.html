@@ -303,6 +303,35 @@ nav.navb{display:none}
 .pad button svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pad button:disabled{opacity:.4}
 .lk .lnk{background:none;border:0;color:var(--co);font-weight:600;padding:10px;min-height:44px}
+/* monthly report: shown only when printing */
+.hrep{margin-top:12px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;min-height:40px;padding:0 16px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.hrep svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hrep:hover{background:rgba(255,255,255,.24)}
+#report{display:none}
+.rp-prev{border:1px solid var(--line);border-radius:12px;padding:12px;max-height:46vh;overflow:auto;font-size:14px}
+.rp-prev table,#report table{width:100%;border-collapse:collapse}
+.rp-prev th,.rp-prev td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+.rp-prev td.r,.rp-prev th.r{text-align:right}
+.rp-prev h2{font-size:15px;margin:10px 0 4px}.rp-prev h2:first-child{margin-top:0}.rp-prev td,.rp-prev th{font-size:13px}.rp-prev td.r{white-space:nowrap}
+@media(max-width:560px){.rp-prev tr>:nth-child(3),.rp-prev tr>:nth-child(5){display:none}}
+@media print{
+  body.printing>:not(#report){display:none!important}
+  body.printing #report{display:block;color:#000;background:#fff;font:11pt/1.4 "Inter",system-ui,sans-serif}
+  #report h1{font:600 20pt/1.2 "Space Grotesk",sans-serif;margin:0 0 2pt}
+  #report h2{font:600 12pt/1.2 "Space Grotesk",sans-serif;margin:16pt 0 6pt;break-after:avoid}
+  #report .sub{color:#555;margin:0 0 12pt}
+  #report .kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:6pt;margin-bottom:6pt}
+  #report .kpi div{border:1px solid #ccc;border-radius:6pt;padding:6pt 8pt}
+  #report .kpi b{display:block;font:600 13pt/1.3 "Space Grotesk",sans-serif}
+  #report .kpi span{font-size:9pt;color:#555}
+  #report th,#report td{text-align:left;padding:3pt 5pt;border-bottom:1px solid #ddd;font-size:10pt;font-variant-numeric:tabular-nums}
+  #report th{border-bottom:1.5px solid #000;font-weight:600}
+  #report .r{text-align:right}
+  #report .neg{color:#b3260f}
+  #report tr{break-inside:avoid}
+  #report .foot{margin-top:18pt;color:#777;font-size:9pt}
+  @page{margin:14mm}
+}
 @media print{nav.navb,.fab,header .ib{display:none}}
 </style>
 </head>
@@ -459,12 +488,13 @@ nav.navb{display:none}
   <a href="#notes" data-v="notes"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16.5h5"/></svg>Notes</a>
   <a href="#settings" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</a>
 </nav>
+<div id="report" aria-hidden="true"></div>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn">Undo</button></div>
 
 <script>
 {
-const VERSION = "1.9.0";
+const VERSION = "1.10.0";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
@@ -1222,6 +1252,7 @@ function heroMonth(k, m) {
     <div>
       <div class="mnav"><button class="ib" id="pm" aria-label="Previous month">‹</button><h1>${mName(k)}</h1><button class="ib" id="nm" aria-label="Next month">›</button></div>
       <p class="finding" style="margin-top:10px">${esc(find)}</p>
+      <button type="button" class="hrep" id="mRep"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Monthly report</button>
     </div>
     <div class="figs">
       <div class="main"><div class="l">Balance in hand</div><div class="v num">${money(bal)}</div><div class="s">${isCur ? "Safe to spend " + safe + " a day" : esc(safe)}</div></div>
@@ -1231,6 +1262,7 @@ function heroMonth(k, m) {
     </div>`;
   $("#pm").onclick = () => { V.m = addM(V.m, -1); V.cat = null; render(); };
   $("#nm").onclick = () => { V.m = addM(V.m, 1); V.cat = null; render(); };
+  $("#mRep").onclick = () => reportSheet(k);
 }
 
 function renderMonth() {
@@ -1593,6 +1625,112 @@ function pinSetup(old) {
     lockStore({ s: b64(salt), h: await pinHash(a, salt), n: a.length, after: old ? old.after || 0 : 60, bio: old ? old.bio : undefined });
     close(); renderLock(); toast(old ? "PIN changed" : "App lock is on");
   };
+}
+
+// ---------- monthly report: print to PDF, or download as an Excel workbook ----------
+function reportData(k) {
+  derive(); const m = monthStats(k), prev = monthStats(addM(k, -1)), end = k + "-31";
+  const bud = S.budgets;
+  const cats = [...new Set([...Object.keys(m.cats), ...Object.keys(bud).filter(c => bud[c] > 0 && S.exp.includes(c))])]
+    .map(c => ({ c, v: m.cats[c] || 0, b: Number(bud[c]) || 0 })).sort((a, b) => b.v - a.v || b.b - a.b);
+  const srcs = Object.entries(m.srcs).sort((a, b) => b[1] - a[1]).map(([c, v]) => ({ c, v }));
+  const tx = D.sorted.filter(t => mkey(t.d) === k);
+  // Account balances at the end of the month.
+  const ab = Object.fromEntries(S.accts.map(a => [a.id, Number(a.open) || 0]));
+  for (const t of S.tx) { if (t.d > end || t.a == null) continue; const a = Number(t.a) || 0;
+    if (t.k === "t") { if (t.ac in ab) ab[t.ac] -= a; if (t.to in ab) ab[t.to] += a; } else if (t.ac in ab) ab[t.ac] += t.k === "i" ? a : -a; }
+  const accts = S.accts.map(a => ({ n: a.n, v: Math.round(ab[a.id] * 100) / 100 }));
+  const loans = S.loans.filter(l => loanLeft(l) > 0).map(l => ({ p: l.p, dir: l.dir, left: loanLeft(l), due: l.due }));
+  const goals = S.goals.map(g => ({ n: g.n, saved: goalSaved(g), a: Number(g.a) || 0, by: g.by }));
+  const rate = m.inc > 0 ? Math.round((m.inc - m.exp) / m.inc * 100) : null;
+  const ch = prev.exp > 0 && m.exp > 0 ? Math.round((m.exp - prev.exp) / prev.exp * 100) : null;
+  return { k, m, prev, cats, srcs, tx, accts, loans, goals, rate, ch };
+}
+const typeName = t => t.k === "t" ? "Transfer" : t.k === "i" ? "Income" : "Expense";
+function reportHtml(r, full) {
+  const { m } = r; const name = S.settings.name || "Cashlane";
+  const row = (cells, cls) => `<tr>${cells.map((c, i) => `<td class="${(cls || [])[i] || ""}">${c}</td>`).join("")}</tr>`;
+  const head = (cells, cls) => `<tr>${cells.map((c, i) => `<th class="${(cls || [])[i] || ""}">${c}</th>`).join("")}</tr>`;
+  let h = full ? `<h1>${esc(mName(r.k))}</h1><p class="sub">${esc(name)} monthly report · made ${esc(fmtDay(today()))}</p>
+    <div class="kpi"><div><span>Opening</span><b>${money(m.open)}</b></div><div><span>Income</span><b>${money(m.inc)}</b></div><div><span>Expense</span><b>${money(m.exp)}</b></div><div><span>Closing</span><b>${money(m.close)}</b></div><div><span>Saved</span><b>${r.rate === null ? "–" : r.rate + "%"}</b></div></div>
+    ${r.ch !== null ? `<p class="sub">Spending ${r.ch > 0 ? "up" : "down"} ${Math.abs(r.ch)}% from ${esc(mName(addM(r.k, -1)))} (${money(r.prev.exp)}).</p>` : ""}` : "";
+  h += `<h2>Spending by category</h2>${r.cats.length ? `<table>${head(["Category", "Spent", "Budget", "Left", "Share"], ["", "r", "r", "r", "r"])}${r.cats.map(x => row([esc(x.c), money(x.v), x.b ? money(x.b) : "–", x.b ? `<span class="${x.v > x.b ? "neg" : ""}">${money(x.b - x.v)}</span>` : "–", m.exp ? Math.round(x.v / m.exp * 100) + "%" : "–"], ["", "r", "r", "r", "r"])).join("")}${head(["Total", money(m.exp), "", "", ""], ["", "r"])}</table>` : `<p>Nothing spent.</p>`}`;
+  h += `<h2>Income by source</h2>${r.srcs.length ? `<table>${head(["Source", "Amount", "Share"], ["", "r", "r"])}${r.srcs.map(x => row([esc(x.c), money(x.v), Math.round(x.v / m.inc * 100) + "%"], ["", "r", "r"])).join("")}${head(["Total", money(m.inc), ""], ["", "r"])}</table>` : `<p>No income.</p>`}`;
+  if (r.accts.length) h += `<h2>Accounts at month end</h2><table>${head(["Account", "Balance"], ["", "r"])}${r.accts.map(a => row([esc(a.n), `<span class="${a.v < 0 ? "neg" : ""}">${money(a.v)}</span>`], ["", "r"])).join("")}</table>`;
+  if (full && r.loans.length) h += `<h2>Open loans</h2><table>${head(["Person", "", "Left", "Due"], ["", "", "r", ""])}${r.loans.map(l => row([esc(l.p), l.dir === "lent" ? "Owes you" : "You owe", money(l.left), l.due ? esc(fmtDay(l.due)) : "–"], ["", "", "r", ""])).join("")}</table>`;
+  if (full && r.goals.length) h += `<h2>Savings goals</h2><table>${head(["Goal", "Saved", "Target", "By"], ["", "r", "r", ""])}${r.goals.map(g => row([esc(g.n), money(g.saved), money(g.a), g.by ? esc(fmtDay(g.by)) : "–"], ["", "r", "r", ""])).join("")}</table>`;
+  if (full) h += `<h2>All entries (${r.tx.length})</h2>${r.tx.length ? `<table>${head(["Date", "Type", "Category", "Note", "Amount", "Balance"], ["", "", "", "", "r", "r"])}${r.tx.map(t => row([esc(fmtDay(t.d)), typeName(t), esc(t.k === "t" ? accName(t.ac) + " → " + accName(t.to) : t.c + (t.ac ? " · " + accName(t.ac) : "")), esc(t.n || ""), t.a == null ? "–" : (t.k === "e" ? "−" : t.k === "i" ? "+" : "") + money(t.a), money(D.bal.get(t.id) ?? 0)], ["", "", "", "", "r", "r"])).join("")}</table>` : "<p>No entries.</p>"}<p class="foot">Made with ${esc(name)}.</p>`;
+  return h;
+}
+function reportSheet(k) {
+  const r = reportData(k);
+  $("#sheet").innerHTML = `<h2>${esc(mName(k))} report</h2><div class="form">
+    <div class="sum2"><div><div class="l">Income</div><div class="v num" style="color:var(--in)">${money(r.m.inc)}</div></div><div><div class="l">Expense</div><div class="v num" style="color:var(--out)">${money(r.m.exp)}</div></div></div>
+    <div class="rp-prev">${reportHtml(r, false)}</div>
+    <p class="help" style="margin:0">The PDF and Excel file also list loans, goals and all ${r.tx.length} entries.</p>
+    <div class="acts-row"><button type="button" class="btn" id="aN">Close</button><span class="sp"></span><button type="button" class="btn" id="rXl">Excel</button><button type="button" class="btn p" id="rPdf">Save as PDF</button></div></div>`;
+  open(); $("#aN").onclick = close;
+  $("#rPdf").onclick = () => printReport(r);
+  $("#rXl").onclick = async () => { const bytes = reportXlsx(r); await download(`${(S.settings.name || "Cashlane").replace(/[^\w-]+/g, "-").toLowerCase()}-${k}.xlsx`, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); };
+}
+function printReport(r) {
+  $("#report").innerHTML = reportHtml(r, true); document.body.classList.add("printing");
+  const t0 = document.title; document.title = `${S.settings.name || "Cashlane"} ${r.k}`; // becomes the PDF file name
+  const done = () => { document.body.classList.remove("printing"); document.title = t0; window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done); setTimeout(() => { window.print(); setTimeout(done, 1000); }, 50);
+}
+// A small .xlsx writer: stored (uncompressed) zip entries, inline strings, three sheets.
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function zipStore(files) {
+  const enc = new TextEncoder(); const parts = [], cen = []; let off = 0;
+  for (const [name, text] of files) {
+    const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true);
+    parts.push(new Uint8Array(h.buffer), nb, data);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nb); off += 30 + nb.length + data.length;
+  }
+  const csize = cen.reduce((x, b) => x + b.length, 0); const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
+  const all = [...parts, ...cen, new Uint8Array(e.buffer)]; const out = new Uint8Array(all.reduce((x, b) => x + b.length, 0)); let p = 0; for (const b of all) { out.set(b, p); p += b.length; } return out;
+}
+const xesc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+// Cell values: number → number cell; {d:"YYYY-MM-DD"} → date; {b:text} → bold text; other → text.
+function sheetXml(rows, widths) {
+  const col = i => { let s = ""; i++; while (i) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = (i - 1 - r) / 26; } return s; };
+  const cell = (v, r, c) => { const ref = col(c) + r; if (v === null || v === undefined || v === "") return "";
+    if (typeof v === "number") return `<c r="${ref}" s="3"><v>${v}</v></c>`;
+    if (v.d) { const [y, mo, d] = v.d.split("-").map(Number); return `<c r="${ref}" s="1"><v>${(Date.UTC(y, mo - 1, d) - Date.UTC(1899, 11, 30)) / 864e5}</v></c>`; }
+    if (v.b !== undefined) return `<c r="${ref}" s="2" t="inlineStr"><is><t xml:space="preserve">${xesc(v.b)}</t></is></c>`;
+    if (v.n !== undefined) return `<c r="${ref}" s="4"><v>${v.n}</v></c>`; // bold number
+    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`; };
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, c) => cell(v, i + 1, c)).join("")}</row>`).join("")}</sheetData></worksheet>`;
+}
+function reportXlsx(r) {
+  const { m } = r; const B = t => ({ b: t });
+  const sum = [[B(mName(r.k)), ""], ["Opening balance", m.open], ["Income", m.inc], ["Expense", m.exp], ["Closing balance", m.close], ["Saved (% of income)", r.rate === null ? "" : r.rate / 100]];
+  if (r.ch !== null) sum.push(["Spending vs last month", r.ch / 100]);
+  sum.push([""], [B("Income by source"), B("Amount")], ...r.srcs.map(x => [x.c, x.v]));
+  if (r.accts.length) sum.push([""], [B("Account (month end)"), B("Balance")], ...r.accts.map(a => [a.n, a.v]));
+  if (r.loans.length) sum.push([""], [B("Open loan"), B("Left"), B("")], ...r.loans.map(l => [l.p, l.dir === "lent" ? l.left : -l.left, l.dir === "lent" ? "owes you" : "you owe"]));
+  if (r.goals.length) sum.push([""], [B("Savings goal"), B("Saved"), B("Target")], ...r.goals.map(g => [g.n, g.saved, g.a]));
+  const cats = [[B("Category"), B("Spent"), B("Budget"), B("Left"), B("Share")], ...r.cats.map(x => [x.c, x.v, x.b || "", x.b ? Math.round((x.b - x.v) * 100) / 100 : "", m.exp ? Math.round(x.v / m.exp * 1000) / 1000 : ""]), [B("Total"), { n: m.exp }]];
+  const ent = [[B("Date"), B("Type"), B("Category"), B("Amount"), B("Note"), B("Account"), B("To account"), B("Balance")], ...r.tx.map(t => [{ d: t.d }, typeName(t), t.c, t.a == null ? "" : t.k === "e" ? -t.a : t.a, t.n || "", accName(t.ac) || "", accName(t.to) || "", D.bal.get(t.id) ?? ""])];
+  const sheets = [["Summary", sheetXml(sum, [32, 16, 14])], ["Categories", sheetXml(cats, [30, 14, 14, 14, 10])], ["Entries", sheetXml(ent, [12, 10, 26, 14, 36, 16, 16, 14])]];
+  const fmtNum = Object.values(m.cats).concat(r.tx.map(t => t.a || 0)).some(v => v % 1) ? "#,##0.00" : "#,##0";
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="d mmm yyyy"/><numFmt numFmtId="165" formatCode="${fmtNum};[Red]\\-${fmtNum}"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  // Shares and percentages use the percent style.
+  const fixPct = (xml, cols) => xml.replace(/<c r="([A-Z]+)(\d+)" s="3"><v>([^<]*)<\/v><\/c>/g, (all, c, rr, v) => cols(c, Number(rr)) ? `<c r="${c}${rr}" s="5"><v>${v}</v></c>` : all);
+  sheets[0][1] = fixPct(sheets[0][1], (c, rr) => c === "B" && (rr === 6 || (r.ch !== null && rr === 7)));
+  sheets[1][1] = fixPct(sheets[1][1], c => c === "E");
+  return zipStore([
+    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map(([n], i) => `<sheet name="${n}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", styles],
+    ...sheets.map(([, x], i) => [`xl/worksheets/sheet${i + 1}.xml`, x])]);
 }
 
 // ---------- settings ----------
