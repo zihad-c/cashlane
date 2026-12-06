@@ -257,7 +257,9 @@ nav.navb{display:none}
           <label class="btn" style="display:inline-grid;place-items:center">Import backup<input type="file" id="impFile" accept=".json,application/json" hidden></label>
         </div>
         <h3 style="font-size:17px;margin:18px 0 6px">Import from a spreadsheet</h3>
-        <p class="help" style="font-size:14px;margin:0 0 8px">Select the rows of a month sheet (Date to Expense columns), copy, and paste here. Works with Google Sheets and Excel. Columns: Date, Income note, Income source, Income, Expense note, Category, Expense.</p>
+        <p class="help" style="font-size:14px;margin:0 0 8px">Upload an Excel (.xlsx) or CSV file. Every month sheet in it is read at once. From Google Sheets: <b>File → Download → Microsoft Excel (.xlsx)</b>, then upload that file here.</p>
+        <div class="acts-row"><label class="btn p" style="display:inline-grid;place-items:center">Upload Excel or CSV file<input type="file" id="xlFile" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values,text/plain" hidden></label></div>
+        <p class="help" style="font-size:14px;margin:14px 0 8px">Or select the rows of one month sheet, copy, and paste them here. Columns: Date, Income note, Income source, Income, Expense note, Category, Expense.</p>
         <textarea id="pasteBox" placeholder="1 Nov 2026&#9;&#9;Salary&#9;20,000&#9;Lunch&#9;Food &amp; Restaurant&#9;220"></textarea>
         <div class="acts-row"><button class="btn" id="pasteGo">Import pasted rows</button></div>
         <h3 style="font-size:17px;margin:18px 0 6px">Start over</h3>
@@ -279,7 +281,7 @@ nav.navb{display:none}
 
 <script>
 {
-const VERSION = "1.0.1";
+const VERSION = "1.1.0";
 const KEY = "cashlane-v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const CUR = [["BDT","৳"],["INR","₹"],["PKR","Rs"],["NPR","Rs"],["LKR","Rs"],["USD","$"],["EUR","€"],["GBP","£"],["CAD","$"],["AUD","$"],["AED","AED"],["SAR","SAR"],["QAR","QAR"],["KWD","KD"],["MYR","RM"],["SGD","S$"],["IDR","Rp"],["PHP","₱"],["NGN","₦"],["KES","KSh"],["ZAR","R"],["JPY","¥"]];
@@ -766,6 +768,34 @@ function bindSettings() {
     if (!ok) return;
     importRows(r); $("#pasteBox").value = ""; V.m = months[months.length - 1]; location.hash = "month"; toast(`Imported ${r.tx.length} entries`);
   };
+  $("#xlFile").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (/\.(xls|ods|numbers)$/i.test(f.name)) { toast("Save the file as Excel (.xlsx) or CSV, then upload it"); return; }
+    let sheets;
+    try {
+      const buf = await f.arrayBuffer(); const b = new Uint8Array(buf, 0, 4);
+      if (b[0] === 0x50 && b[1] === 0x4b) sheets = await readXlsx(buf);
+      else if (b[0] === 0xd0 && b[1] === 0xcf) { toast("This is an old .xls file. Save it as .xlsx or CSV, then upload it"); return; }
+      else sheets = [{ name: f.name, rows: textRows(new TextDecoder().decode(buf)) }];
+    } catch (er) { console.warn(er); toast("Could not read that file. Try saving it as .xlsx or CSV"); return; }
+    const r = rowsToTx(sheets); const st = sheetSetup(sheets);
+    if (!r.tx.length) { toast("No entries found. Each entry row needs a date in the Date column"); return; }
+    const months = [...new Set(r.tx.map(t => mkey(t.d)))].sort();
+    const extra = [st.opening != null ? `opening balance ${money(st.opening)}${st.openDate ? " on " + (+st.openDate.slice(8)) + " " + mName(mkey(st.openDate), true) : ""}` : "", st.exp ? st.exp.length + " expense categories" : "", st.inc ? st.inc.length + " income sources" : "", st.budgets && Object.keys(st.budgets).length ? Object.keys(st.budgets).length + " monthly budgets" : ""].filter(Boolean);
+    const has = !S.sample && S.tx.length;
+    const ok = await ask("Import this file?", `<p style="margin:0">Found <b>${r.tx.length} entries</b> for ${months.map(m => mName(m, true)).join(", ")}${r.missing ? `, ${r.missing} with no amount (kept and flagged)` : ""}.</p>${extra.length ? `<p style="margin:0">Also in the file: ${esc(extra.join(", "))}.</p>` : ""}${has ? `<label>What to do with the ${S.tx.length} entries already here<select id="f_mode"><option value="replace">Replace them with this file</option><option value="add">Keep them and add this file's entries</option></select><span class="help">Adding the same months twice counts them twice. Export a backup first if unsure.</span></label>` : (S.sample ? `<p style="margin:0">The sample data will be removed first.</p>` : "")}`, "Import");
+    if (!ok) return;
+    const replace = !has || ok.mode !== "add";
+    if (replace) {
+      const old = S.sample ? [] : [...new Set(S.tx.map(t => "m-" + mkey(t.d)))]; const n = blank();
+      const c = CUR.find(x => x[0] === st.cur) || CUR.find(x => x[0] === S.settings.cur) || CUR[0]; n.settings.cur = c[0]; n.settings.sym = c[1]; n.settings.group = S.settings.group;
+      n.settings.opening = st.opening || 0; n.settings.openDate = st.openDate || months[0] + "-01"; n.settings.yearStart = Number(n.settings.openDate.slice(5, 7));
+      if (st.large != null) n.settings.large = st.large; if (st.low != null) n.settings.low = st.low;
+      if (st.exp && st.exp.length) n.exp = st.exp; if (st.inc && st.inc.length) n.inc = st.inc; if (st.budgets) n.budgets = st.budgets;
+      S = n; save(old);
+    }
+    importRows(r); V.m = months[months.length - 1]; V.fy = null; location.hash = "month"; toast(`Imported ${r.tx.length} entries`);
+  };
   $("#loadSample").onclick = async () => { if (!S.sample && S.tx.length && !await ask("Show sample data?", `<p style="margin:0">Your ${S.tx.length} entries will be replaced by sample data. Export a backup first if you want to keep them.</p>`, "Replace", true)) return; S = sample(); V.m = today().slice(0, 7); V.fy = null; save([]); render(); };
   $("#wipe").onclick = async () => { if (!await ask("Erase everything?", `<p style="margin:0">All ${S.tx.length} entries, categories and settings will be deleted from this device${cloud ? " and your account" : ""}. This cannot be undone.</p>`, "Erase", true)) return; const old = new Set(S.tx.map(t => "m-" + mkey(t.d))); S = blank(); save([...old]); render(); onboard(); };
 }
@@ -786,23 +816,106 @@ function parseDate(s) {
   if ((m = s.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})/))) return m[3] + "-" + pad(m[2]) + "-" + pad(m[1]);
   return null;
 }
-function parseSheet(text) {
-  const lines = String(text || "").replace(/\r/g, "").split("\n").filter(l => l.trim());
-  const tx = []; const newCats = new Set(); let missing = 0;
-  const amt = s => { const v = evalAmt(String(s || "").replace(/[^\d.,+\-*/()=]/g, "")); return v == null || Number.isNaN(v) ? null : v; };
+function textRows(text) {
+  const lines = String(text || "").replace(/^﻿/, "").replace(/\r/g, "").split("\n").filter(l => l.trim());
   const delim = lines.some(l => l.includes("\t")) ? "\t" : ",";
   const split = l => { if (delim === "\t") return l.split("\t"); const out = []; let cur = "", q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === "," && !q) { out.push(cur); cur = ""; } else cur += ch; } out.push(cur); return out; };
-  const head = split(lines[0] || "").map(x => x.trim().toLowerCase());
-  const appCsv = head.includes("type") && head.includes("amount");
-  for (const l of lines) {
-    const c = split(l).map(x => x.trim()); const d = parseDate(c[0]); if (!d) continue;
-    if (appCsv) { const k = /^inc/i.test(c[1]) ? "i" : "e"; const a = amt(c[3]); if (a == null && !c[4]) continue; if (a == null) missing++; tx.push({ d, k, c: c[2] || (k === "i" ? "Other" : "Others"), a, n: c[4] || "" }); continue; }
-    const [, iN, iS, iA, eN, eC, eA] = c; const ia = amt(iA), ea = amt(eA);
-    if (ia) tx.push({ d, k: "i", c: iS || "Other", a: ia, n: iN || "" });
-    if (ea || (eN && (eC || ea === null))) { if (ea == null) missing++; tx.push({ d, k: "e", c: eC || "Others", a: ea, n: eN || "" }); }
+  return lines.map(split);
+}
+const cellNum = v => { if (typeof v === "number") return v; const x = evalAmt(String(v ?? "").replace(/[^\d.,+\-*/()=]/g, "")); return x == null || Number.isNaN(x) ? null : x; };
+// sheets: [{ name, rows }]. Rows under a "Date" header are entries; with no such header anywhere, every row that starts with a date is.
+function rowsToTx(sheets) {
+  const tx = []; const newCats = new Set(); let missing = 0;
+  const str = v => typeof v === "number" ? String(v) : String(v ?? "").trim();
+  const anyHead = sheets.some(sh => sh.rows.some(r => r.some(v => /^date$/i.test(str(v)))));
+  for (const sh of sheets) {
+    let mode = anyHead ? null : "pos", at = 0;
+    for (const row of sh.rows) {
+      const low = row.map(v => str(v).toLowerCase());
+      const di = low.indexOf("date");
+      if (di >= 0 && !parseDate(str(row[di]))) { mode = low.includes("type") && low.includes("amount") ? "app" : "pos"; at = di; continue; }
+      if (!mode) continue;
+      const c = row.slice(at).map(str); const d = parseDate(c[0]); if (!d) continue;
+      if (mode === "app") { const k = /^inc/i.test(c[1]) ? "i" : "e"; const a = cellNum(row[at + 3]); if (a == null && !c[4]) continue; if (a == null) missing++; tx.push({ d, k, c: c[2] || (k === "i" ? "Other" : "Others"), a, n: c[4] || "" }); continue; }
+      const [, iN, iS, , eN, eC] = c; const ia = cellNum(row[at + 3]), ea = cellNum(row[at + 6]);
+      if (ia) tx.push({ d, k: "i", c: iS || "Other", a: ia, n: iN || "" });
+      if (ea || (eN && (eC || ea === null))) { if (ea == null) missing++; tx.push({ d, k: "e", c: eC || "Others", a: ea, n: eN || "" }); }
+    }
   }
   tx.forEach(t => { const arr = t.k === "i" ? S.inc : S.exp; if (!arr.includes(t.c) && !(S.sample)) newCats.add(t.c); });
   return { tx, missing, newCats: [...newCats] };
+}
+function parseSheet(text) { return rowsToTx([{ name: "", rows: textRows(text) }]); }
+// Reads lists and settings laid out like the Money Manager sheet: "Expense Categories" and "Income Sources" columns,
+// "Opening balance (1 Oct 2026)" with its value to the right, and a "Category | Budget" table.
+function sheetSetup(sheets) {
+  const out = {}; const str = v => String(v ?? "").trim(); const low = v => str(v).toLowerCase();
+  for (const { rows: R } of sheets) R.forEach((row, ri) => row.forEach((v, ci) => {
+    const s = low(v); if (!s) return;
+    const below = () => { const a = []; for (let r = ri + 1; r < R.length; r++) { const x = str((R[r] || [])[ci]); if (!x) break; if (!a.includes(x)) a.push(x); } return a; };
+    const right = () => { for (let j = ci + 1; j < row.length; j++) if (str(row[j])) return cellNum(row[j]); return null; };
+    const m = s.match(/\(([a-z]{3})\)$/); if (m && !out.cur && CUR.some(c => c[0] === m[1].toUpperCase())) out.cur = m[1].toUpperCase();
+    if (s === "expense categories" && !out.exp) out.exp = below();
+    else if (s === "income sources" && !out.inc) out.inc = below();
+    else if (s.startsWith("opening balance")) { const n = right(), d = parseDate((str(v).match(/\((.*?)\)/) || [])[1]); if (n != null && (out.opening == null || (d && !out.openDate))) { out.opening = n; if (d) out.openDate = d; } }
+    else if (/^large.?expense/.test(s) && out.large == null) out.large = right();
+    else if (/^low.?balance/.test(s) && out.low == null) out.low = right();
+    else if (s === "category" && /^budget/.test(low(row[ci + 1])) && !out.budgets) { out.budgets = {}; for (let r = ri + 1; r < R.length; r++) { const nm = str((R[r] || [])[ci]); if (!nm) break; const b = cellNum((R[r] || [])[ci + 1]); if (b > 0) out.budgets[nm] = b; } }
+  }));
+  if (out.large == null) delete out.large; if (out.low == null) delete out.low;
+  return out;
+}
+// Minimal .xlsx reader: unzip with DecompressionStream, read shared strings, styles (to spot dates) and each sheet's cell values.
+async function readXlsx(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf); let e = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error("not a zip");
+  const files = {}; let p = dv.getUint32(e + 16, true); const count = dv.getUint16(e + 10, true);
+  for (let k = 0; k < count; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    files[name.replace(/^\//, "")] = { method, size, off }; p += 46 + nl + xl + cl;
+  }
+  const read = async name => {
+    const f = files[name]; if (!f) return null;
+    const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true); const data = u8.subarray(start, start + f.size);
+    const raw = f.method === 0 ? data : new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    return new DOMParser().parseFromString(new TextDecoder().decode(raw), "application/xml");
+  };
+  const all = (node, tag) => node ? [...node.getElementsByTagNameNS("*", tag)] : [];
+  const [wb, rels, ss, sty] = await Promise.all(["xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/sharedStrings.xml", "xl/styles.xml"].map(read));
+  if (!wb) throw new Error("no workbook");
+  const strs = all(ss, "si").map(si => all(si, "t").filter(t => t.parentNode.localName !== "rPh").map(t => t.textContent).join(""));
+  const fmts = {}; all(sty, "numFmt").forEach(n => fmts[n.getAttribute("numFmtId")] = n.getAttribute("formatCode"));
+  const xfs = all(all(sty, "cellXfs")[0], "xf").map(x => Number(x.getAttribute("numFmtId") || 0));
+  const isDate = id => (id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 45 && id <= 47) || (id >= 50 && id <= 58) || (fmts[id] != null && /[dy]/i.test(fmts[id].replace(/"[^"]*"|\[[^\]]*\]|\\./g, "")));
+  const d1904 = all(wb, "workbookPr").some(w => /^(1|true)$/.test(w.getAttribute("date1904") || ""));
+  const toISO = n => new Date(Date.UTC(d1904 ? 1904 : 1899, d1904 ? 0 : 11, d1904 ? 1 : 30) + Math.round(n * 864e5)).toISOString().slice(0, 10);
+  const targets = {}; all(rels, "Relationship").forEach(r => targets[r.getAttribute("Id")] = r.getAttribute("Target"));
+  const colIdx = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const out = [];
+  for (const sh of all(wb, "sheet")) {
+    const rid = sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || sh.getAttribute("r:id");
+    let t = targets[rid] || ""; t = t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//, "");
+    const doc = await read(t); if (!doc) continue; const rows = [];
+    for (const r of all(doc, "row")) {
+      const ri = Number(r.getAttribute("r")) - 1; const row = [];
+      for (const c of [...r.children].filter(c => c.localName === "c")) {
+        const ref = c.getAttribute("r"); const ci = ref ? colIdx(ref) : row.length; const type = c.getAttribute("t"); const v = all(c, "v")[0]; let val = "";
+        if (type === "s") val = strs[Number(v && v.textContent)] ?? "";
+        else if (type === "inlineStr") val = all(c, "t").map(x => x.textContent).join("");
+        else if (type === "str") val = v ? v.textContent : "";
+        else if (type === "b" || type === "e") val = type === "b" && v ? (v.textContent === "1" ? "TRUE" : "FALSE") : "";
+        else if (v && v.textContent !== "") { const n = Number(v.textContent); val = Number.isNaN(n) ? v.textContent : isDate(xfs[Number(c.getAttribute("s") || 0)] || 0) ? toISO(n) : n; }
+        row[ci] = val;
+      }
+      for (let i = 0; i < row.length; i++) if (row[i] === undefined) row[i] = "";
+      rows[ri >= 0 ? ri : rows.length] = row;
+    }
+    out.push({ name: sh.getAttribute("name"), rows: Array.from(rows, x => x || []) });
+  }
+  return out;
 }
 function importRows(r) {
   if (S.sample) { const n = blank(); n.settings.cur = S.settings.cur; n.settings.sym = S.settings.sym; const first = r.tx.map(t => t.d).sort()[0]; n.settings.openDate = first.slice(0, 8) + "01"; n.settings.yearStart = Number(first.slice(5, 7)); S = n; }
